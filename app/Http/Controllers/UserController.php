@@ -2,13 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Franchisee;
-use App\Models\FranchiseeSource;
 use App\Models\User;
-use Illuminate\Http\Request;
-use App\Services\UserServices;
 use App\Models\UserLevel;
-
+use App\Services\UserServices;
+use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
@@ -17,11 +14,12 @@ class UserController extends Controller
     public function getTableData()
     {
         $data = [
-            "users" => User::all(),
+            'users' => User::all(),
         ];
 
         return $data;
     }
+
     /**
      * Display a listing of the resource.
      */
@@ -29,7 +27,7 @@ class UserController extends Controller
     {
         $data = $this->getTableData();
 
-        return view("pages.user.index", $data);
+        return view('pages.user.index', $data);
     }
 
     /**
@@ -37,8 +35,9 @@ class UserController extends Controller
      */
     public function create()
     {
-        $data["userLevels"] = UserLevel::all();
-        return view("pages.user.form", $data);
+        $data['userLevels'] = UserLevel::all();
+
+        return view('pages.user.form', $data);
     }
 
     /**
@@ -49,8 +48,8 @@ class UserController extends Controller
         $userServices->upsert($request);
 
         return redirect()
-            ->route("user.index")
-            ->with("success", "New User created successfully");
+            ->route('user.index')
+            ->with('success', 'New User created successfully');
     }
 
     /**
@@ -68,10 +67,10 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        $data["userLevels"] = UserLevel::all();
-        $data["user"]   = $user;
+        $data['userLevels'] = UserLevel::all();
+        $data['user'] = $user;
 
-        return view("pages.user.form", $data);
+        return view('pages.user.form', $data);
     }
 
     /**
@@ -79,13 +78,13 @@ class UserController extends Controller
      */
     public function update(Request $request, string $id, UserServices $userServices)
     {
-        $fullname = $request->firstname . " " . $request->lastname;
+        $fullname = $request->firstname.' '.$request->lastname;
 
         $userServices->upsert($request, $id);
 
         return redirect()
-            ->route("user.index")
-            ->with("success", "$fullname updated successfully");
+            ->route('user.index')
+            ->with('success', "$fullname updated successfully");
     }
 
     /**
@@ -95,13 +94,13 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        $fullname = $user->firstname . " " . $user->lastname;
+        $fullname = $user->firstname.' '.$user->lastname;
 
         $user->delete();
 
         return [
-            "error" => false,
-            "message" => "$fullname deleted succesfully"
+            'error' => false,
+            'message' => "$fullname deleted succesfully",
         ];
     }
 }

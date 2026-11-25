@@ -1,6 +1,6 @@
 # Product
 
-Xenovida Demo is a Laravel web application that demonstrates and integrates with the external **Xenovida** platform APIs (Body Composition, Essential Sheet, Progress Sheet).
+ThriveHouse Demo (name set via `APP_NAME`) is a Laravel web application that demonstrates and integrates with the external **Xenovida** platform APIs (Body Composition, Essential Sheet, Progress Sheet).
 
 ## What it does
 
@@ -9,7 +9,8 @@ Xenovida Demo is a Laravel web application that demonstrates and integrates with
   - **Essential Sheet** — manual JSON entry, posted to the Essential Sheet endpoint.
   - **Progress Sheet** — manual JSON entry, posted to the Progress Sheet endpoint.
 - The browser never calls the external API directly. Submissions post to the app, which validates input and proxies the request server-side so the API key never leaves the server. Upstream results (BMI, FFMI, BMR, segmental metrics, etc.) are normalised into a stable envelope and returned to the page.
-- Includes authenticated admin areas for **user** and **user-level** management, plus standard auth (login, registration, profile) from Laravel Breeze.
+- Includes authenticated admin areas for **user**, **user-level** and **profilee** management, plus standard auth (login, registration, profile) from Laravel Breeze.
+- **Profilees** (formerly Patients) follow a guided assessment journey on `/profilee/{id}`: Profilee Information -> Questionnaires (Initial, GHLQ, Diet, GPPAQ) -> Body Composition -> Anthropometrics -> Results & Reports. Each step unlocks the next. Date of birth and gender live only on the Profilee record; height and weight flow forward from the latest Body Composition.
 
 ## Key concepts
 

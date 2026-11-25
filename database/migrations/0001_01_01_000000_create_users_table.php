@@ -27,7 +27,7 @@ return new class extends Migration
             $table->string('lastname');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->foreignId('user_level_id')->constrained("user_levels");
+            $table->foreignId('user_level_id')->constrained('user_levels');
             $table->string('username')->unique();
             $table->string('password');
             $table->boolean('is_active')->default(1);

@@ -36,7 +36,7 @@ class BodyCompositionService
      */
     private function endpoint(): string
     {
-        return $this->baseUrl . '/api/v1/body-composition';
+        return $this->baseUrl.'/api/v1/body-composition';
     }
 
     /**
@@ -61,7 +61,7 @@ class BodyCompositionService
      * Submit a manual-entry (application/json) body composition record.
      *
      * @param  array<string, mixed>  $payload
-     * @return array<string, mixed>  Normalised result envelope.
+     * @return array<string, mixed> Normalised result envelope.
      */
     public function submitManual(array $payload): array
     {
@@ -86,7 +86,7 @@ class BodyCompositionService
      * are sent.
      *
      * @param  array<string, mixed>  $fields  Non-file form fields (incl. patient[...]).
-     * @return array<string, mixed>  Normalised result envelope.
+     * @return array<string, mixed> Normalised result envelope.
      */
     public function submitFile(array $fields, UploadedFile $file): array
     {

@@ -18,7 +18,7 @@ class UserLevelSeeder extends Seeder
     {
         $levels = [
             ['description' => 'Master-User'],
-            ['description' => 'Clinician']
+            ['description' => 'Clinician'],
         ];
 
         foreach ($levels as $level) {

@@ -37,7 +37,7 @@ class UserSeeder extends Seeder
                 'username' => 'john.doe',
                 'password' => Hash::make('Password123'),
                 'is_active' => true,
-            ]
+            ],
         ];
 
         foreach ($users as $data) {

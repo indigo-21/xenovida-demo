@@ -1,0 +1,190 @@
+/*
+ * Theme bridge for the authenticated application (AdminLTE 3 / Bootstrap 4).
+ *
+ * The public theme (styles.css) is written for Bootstrap 5, so it cannot be
+ * applied to AdminLTE wholesale. This file loads AFTER adminlte.min.css and
+ * maps the theme's design tokens (--pk-* custom properties defined in
+ * styles.css) onto AdminLTE/Bootstrap 4 components. No colours are redefined
+ * here; change them once in styles.css.
+ *
+ * Load order: adminlte.min.css -> theme/css/styles.css -> theme/css/app.css
+ */
+
+:root {
+  --pk-shadow: 0 2px 12px rgba(2, 91, 115, .1);
+  --pk-radius: 1rem;
+  --pk-sidebar: #022f3b;
+  --pk-sidebar-line: #0b4757;
+  --pk-focus: 0 0 0 .2rem rgba(40, 180, 171, .35);
+}
+
+/* ---- Base ---------------------------------------------------------------- */
+body,
+.main-sidebar,
+.content-wrapper,
+.main-footer,
+.main-header,
+.swal2-popup,
+.select2-container {
+  font-family: var(--bs-body-font-family);
+}
+body { color: var(--pk-ink); overflow-x: hidden; }
+a { color: var(--pk-teal); }
+a:hover { color: var(--pk-aqua); }
+.content-wrapper { background: var(--pk-soft); }
+.content-header h1 { color: var(--pk-teal); font-weight: 800; letter-spacing: -.3px; }
+.breadcrumb { background: transparent; }
+.breadcrumb-item a { color: var(--pk-teal); }
+.breadcrumb-item.active { color: #5b7780; }
+
+/* ---- Brand --------------------------------------------------------------- */
+.brand--on-dark { color: #fff; }
+.brand--on-dark span { color: var(--pk-aqua); }
+.preloader { background: #fff; }
+
+/* ---- Top navbar ---------------------------------------------------------- */
+.main-header.navbar { box-shadow: 0 1px 8px rgba(2, 91, 115, .1); border-bottom: 0; }
+.main-header .nav-link { color: var(--pk-teal); font-weight: 600; }
+.main-header .nav-link:hover { color: var(--pk-aqua); }
+
+/* ---- Sidebar ------------------------------------------------------------- */
+.main-sidebar,
+.sidebar-dark-primary { background: var(--pk-sidebar); }
+.sidebar-dark-primary .brand-link { border-bottom: 1px solid var(--pk-sidebar-line); }
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link { border-radius: 50rem; font-weight: 600; }
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link:hover { background: rgba(255, 255, 255, .08); }
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active,
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active:hover {
+  background: var(--pk-aqua);
+  color: #fff;
+  box-shadow: none;
+}
+.nav-sidebar .nav-header { color: var(--pk-green); text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; font-weight: 700; }
+.main-footer { background: #fff; color: #5b7780; border-top: 1px solid #e3eeee; }
+
+/* ---- Buttons ------------------------------------------------------------- */
+.btn { border-radius: 50rem; font-weight: 600; }
+.btn:focus,
+.btn.focus { box-shadow: var(--pk-focus); }
+.btn-primary { background: var(--pk-green); border-color: var(--pk-green); color: var(--pk-teal); }
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:not(:disabled):not(.disabled):active,
+.btn-primary:not(:disabled):not(.disabled).active { background: #a2b800; border-color: #a2b800; color: var(--pk-teal); }
+.btn-primary.disabled,
+.btn-primary:disabled { background: #d9e27a; border-color: #d9e27a; color: var(--pk-teal); }
+.btn-outline-primary { color: var(--pk-teal); border-color: var(--pk-teal); }
+.btn-outline-primary:hover,
+.btn-outline-primary:not(:disabled):not(.disabled).active { background: var(--pk-teal); border-color: var(--pk-teal); color: #fff; }
+.btn-info { background: var(--pk-teal); border-color: var(--pk-teal); color: #fff; }
+.btn-info:hover,
+.btn-info:focus { background: #034458; border-color: #034458; color: #fff; }
+.btn-link { color: var(--pk-teal); }
+.btn-tool { border-radius: .25rem; }
+
+/* ---- Cards / boxes ------------------------------------------------------- */
+.card { border: 0; border-radius: var(--pk-radius); box-shadow: var(--pk-shadow); }
+.card-header { border-top-left-radius: var(--pk-radius); border-top-right-radius: var(--pk-radius); border-bottom-color: #e3eeee; background: transparent; }
+.card-footer { border-bottom-left-radius: var(--pk-radius); border-bottom-right-radius: var(--pk-radius); background: transparent; border-top-color: #e3eeee; }
+.card-title { color: var(--pk-teal); font-weight: 700; }
+.card-primary.card-outline { border-top: 3px solid var(--pk-green); }
+.card-primary:not(.card-outline) > .card-header { background: var(--pk-teal); color: #fff; }
+.card-primary:not(.card-outline) > .card-header .card-title { color: #fff; }
+.info-box { border-radius: var(--pk-radius); box-shadow: var(--pk-shadow); }
+.info-box .info-box-icon { border-radius: var(--pk-radius) 0 0 var(--pk-radius); }
+.small-box { border-radius: var(--pk-radius); }
+
+/* ---- Tabs / pills -------------------------------------------------------- */
+.nav-tabs .nav-link { color: var(--pk-teal); font-weight: 600; }
+.nav-tabs .nav-link.active { color: var(--pk-teal); border-top: 3px solid var(--pk-green); }
+.card-outline-tabs.card-primary > .card-header .nav-link.active { border-top-color: var(--pk-green); }
+.nav-pills .nav-link { color: var(--pk-teal); border-radius: 50rem; font-weight: 600; }
+.nav-pills .nav-link.active,
+.nav-pills .show > .nav-link { background: var(--pk-teal); color: #fff; }
+
+/* ---- Forms / filters ----------------------------------------------------- */
+.form-control,
+.custom-select,
+.select2-container--bootstrap4 .select2-selection { border-radius: .6rem; border-color: #cfe3e3; }
+.form-control:focus,
+.custom-select:focus,
+.select2-container--bootstrap4.select2-container--focus .select2-selection,
+.select2-container--bootstrap4.select2-container--open .select2-selection {
+  border-color: var(--pk-aqua);
+  box-shadow: var(--pk-focus);
+}
+.form-group label { font-weight: 600; color: var(--pk-teal); }
+.select2-container--bootstrap4 .select2-results__option--highlighted[aria-selected] { background: var(--pk-teal); color: #fff; }
+.custom-control-input:checked ~ .custom-control-label::before { background: var(--pk-teal); border-color: var(--pk-teal); }
+.icheck-primary > input:first-child:checked + label::before,
+.icheck-primary > input:first-child:checked + input[type="hidden"] + label::before { background: var(--pk-teal); border-color: var(--pk-teal); }
+.input-group-text { border-color: #cfe3e3; background: var(--pk-soft); color: var(--pk-teal); }
+
+/* ---- Tables / DataTables / pagination ----------------------------------- */
+.table thead.thead-dark th,
+table.dataTable thead.thead-dark th { background: var(--pk-teal); border-color: #034458; color: #fff; }
+.table-hover tbody tr:hover { background: rgba(40, 180, 171, .08); }
+.table-striped tbody tr:nth-of-type(odd) { background: rgba(243, 248, 248, .9); }
+.page-link { color: var(--pk-teal); }
+.page-link:hover { color: var(--pk-aqua); }
+.page-link:focus { box-shadow: var(--pk-focus); }
+.page-item.active .page-link { background: var(--pk-teal); border-color: var(--pk-teal); color: #fff; }
+.dataTables_wrapper .dt-buttons .btn { border-radius: 50rem; }
+div.dataTables_wrapper div.dataTables_filter input { border-radius: 50rem; }
+
+/* ---- Badges / alerts ----------------------------------------------------- */
+.badge-primary { background: var(--pk-teal); }
+.badge-success { background: var(--pk-aqua); }
+.bg-primary { background-color: var(--pk-teal) !important; }
+.text-primary { color: var(--pk-teal) !important; }
+.alert { border-radius: .8rem; }
+.progress { border-radius: 50rem; }
+
+/* ---- Modals / SweetAlert -------------------------------------------------- */
+.modal-content { border: 0; border-radius: var(--pk-radius); box-shadow: 0 20px 40px rgba(0, 0, 0, .2); }
+.modal-header { border-bottom-color: #e3eeee; }
+.modal-header .modal-title { color: var(--pk-teal); font-weight: 700; }
+.modal-footer { border-top-color: #e3eeee; }
+.swal2-popup { border-radius: var(--pk-radius); }
+
+/* ---- Auth pages that still use the AdminLTE guest layout ------------------ */
+.login-page,
+.register-page { background: linear-gradient(135deg, #022f3b 0%, var(--pk-teal) 55%, var(--pk-aqua) 170%); }
+.login-box .card,
+.register-box .card { border-radius: var(--pk-radius); }
+.login-card-body,
+.register-card-body { border-radius: var(--pk-radius); }
+
+/* ---- Assessment workflow (Profilee detail) ------------------------------- */
+.text-teal { color: var(--pk-teal) !important; }
+.assess-steps { gap: .5rem; padding: 0; }
+.assess-step { display: flex; align-items: center; flex: 1 1 11rem; background: #fff; border-radius: 50rem; padding: .4rem .9rem .4rem .4rem; box-shadow: var(--pk-shadow); color: #5b7780; font-weight: 600; font-size: .9rem; }
+.assess-step__icon { display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; margin-right: .6rem; border-radius: 50%; background: #e3eeee; color: #5b7780; font-size: .85rem; }
+.assess-step--current { color: var(--pk-teal); box-shadow: 0 0 0 2px var(--pk-aqua), var(--pk-shadow); }
+.assess-step--current .assess-step__icon { background: var(--pk-aqua); color: #fff; }
+.assess-step--done { color: var(--pk-teal); }
+.assess-step--done .assess-step__icon { background: var(--pk-green); color: var(--pk-teal); }
+.assess-step--locked { opacity: .65; }
+.nav-tabs .nav-link.disabled { pointer-events: auto; }
+.q-conditional { background: rgba(243, 248, 248, .7); border-radius: .5rem; padding-top: .5rem; padding-bottom: .25rem; border-color: var(--pk-aqua) !important; }
+.active-history { background: rgba(40, 180, 171, .1); }
+.callout.callout-info { border-left-color: var(--pk-aqua); }
+.btn-xs { padding: .1rem .4rem; font-size: .75rem; }
+.card-outline.card-light { border-top: 3px solid #e3eeee; }
+
+@media print {
+  .main-sidebar, .main-header, .main-footer, .content-header, .assess-steps, .nav-tabs, .no-print, .preloader { display: none !important; }
+  .content-wrapper, .content { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  .card { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
+  .tab-pane { display: none !important; }
+  .tab-pane.active { display: block !important; opacity: 1 !important; }
+}
+
+/* ---- Motion / small screens ---------------------------------------------- */
+@media (max-width: 575.98px) {
+  .content-header h1 { font-size: 1.5rem; }
+  .card-tools .btn { margin-bottom: .25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}

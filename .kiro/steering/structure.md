@@ -44,6 +44,18 @@ Body Composition, Essential Sheet, and Progress Sheet are parallel integrations 
 
 They share the single `/demo` page: `BodyCompositionController@show` renders it, and each `store` action proxies one submission. The demo views live in `pages/demo/` as `form-*.blade.php` + `result-*.blade.php` (plus `script.blade.php`). When adding or editing one integration, mirror the existing pattern across its controller/request/service.
 
+## Profilee assessment module
+
+- Models: `Profilee`, `QuestionnaireResponse` (JSON answers + scores per type), `BodyComposition` (+ `BodyCompositionSegmental`), `Anthropometric`.
+- Questionnaires are data: `app/Support/Questionnaires/QuestionnaireDefinitions.php` drives rendering (`pages/profilee/partials/question.blade.php`), validation, conditional `show_if` rules and scoring in `QuestionnaireService`. Add or change questions there, not in Blade.
+- Derived metrics live in pure classes `BodyCompositionCalculator` and `AnthropometricCalculator`. The server recalculates on save; `public/js/assessment/*.js` mirrors the formulas for live display. Change both together.
+- Workflow gating is in `ProfileeAssessmentService::unlocked()` and re-checked in the controllers (403 when a step is out of order).
+- Detail page tabs are partials in `pages/profilee/tabs/`. Forms use `<x-assess.field>` with a named error bag per form so same-named fields in different tabs do not collide.
+
+## Public website and theme
+
+- Public pages: `resources/views/public/` via `<x-public-layout>` (Bootstrap 5, assets in `public/theme/`). Authenticated app stays AdminLTE; `public/theme/css/app.css` bridges the theme tokens onto it.
+
 ## Conventions
 
 - **Controllers stay thin.** Validation goes in `app/Http/Requests` FormRequest classes; business logic and all external HTTP calls go in `app/Services`. Controllers inject services via the constructor and return views / JSON.

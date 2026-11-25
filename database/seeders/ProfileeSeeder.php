@@ -2,17 +2,17 @@
 
 namespace Database\Seeders;
 
-use App\Models\Patient;
+use App\Models\Profilee;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
-class PatientSeeder extends Seeder
+class ProfileeSeeder extends Seeder
 {
     use WithoutModelEvents;
 
     public function run(): void
     {
-        $patients = [
+        $profilees = [
             [
                 'firstname' => 'Jane',
                 'lastname' => 'Smith',
@@ -33,8 +33,8 @@ class PatientSeeder extends Seeder
             ],
         ];
 
-        foreach ($patients as $data) {
-            Patient::updateOrCreate(
+        foreach ($profilees as $data) {
+            Profilee::updateOrCreate(
                 ['email' => $data['email']],
                 $data
             );
