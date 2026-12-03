@@ -1,4 +1,4 @@
-{{-- Tab 3: Body Composition --}}
+{{-- Tab 4: Body Composition (height and weight come from the latest Measurement) --}}
 @php
     use App\Models\BodyCompositionSegmental as Seg;
 
@@ -10,7 +10,7 @@
 
     $profileGender = $profilee->assessmentGender();
     $gender = $record?->gender ?? $profileGender;
-    $height = $record?->height_cm ?? $latestBc?->height_cm;
+    $height = $record?->height_cm ?? $latestMeasurement?->height_cm;
     $v = fn (string $k, $default = null) => $record?->{$k} ?? $default;
     $f = fn ($n) => $n === null ? null : (float) $n; // trims trailing zeros of DECIMAL strings
 
@@ -42,7 +42,7 @@
             @endif
 
             <h6 class="text-muted text-uppercase mb-2">
-                {{ $record ? 'Editing measurement of '.$record->measurement_date->format('d M Y') : 'New measurement' }}
+                {{ $record ? 'Editing body composition of '.$record->measurement_date->format('d M Y') : 'New body composition' }}
             </h6>
 
             {{-- Basic information --}}
@@ -76,7 +76,8 @@
                         </div>
                         <div class="col-md-3">
                             <x-assess.field name="height_cm" label="Height" unit="cm" type="number" step="0.1" min="20" max="250"
-                                :form="$formId" :bag="$bag" :required="true" :value="$f($height)" />
+                                :form="$formId" :bag="$bag" :required="true" :value="$f($height)"
+                                hint="From your latest Measurement; editable." />
                         </div>
                         <div class="col-md-3">
                             <x-assess.field name="height_inch" label="Height" unit="inch" type="number" step="0.1" min="7" max="99"
@@ -85,7 +86,8 @@
                         </div>
                         <div class="col-md-3">
                             <x-assess.field name="weight_kg" label="Weight" unit="kg" type="number" step="0.1" min="20" max="350"
-                                :form="$formId" :bag="$bag" :required="true" :value="$f($v('weight_kg'))" />
+                                :form="$formId" :bag="$bag" :required="true" :value="$f($v('weight_kg', $latestMeasurement?->weight_kg))"
+                                hint="From your latest Measurement; editable." />
                         </div>
                         <div class="col-md-3">
                             <x-assess.field name="body_type" type="select" label="Body type" :form="$formId" :bag="$bag" :required="true">
@@ -139,9 +141,7 @@
                 <div class="card-header"><h6 class="card-title">Energy &amp; metabolism</h6></div>
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-md-4"><x-assess.field name="bmr_kcal" label="BMR (Mifflin-St Jeor)" unit="kcal" :form="$formId" :bag="$bag" calc="bmr_kcal" :value="$v('bmr_kcal')" /></div>
-                        <div class="col-md-4"><x-assess.field name="bmr_katch_kcal" label="BMR (Katch-McArdle)" unit="kcal" :form="$formId" :bag="$bag" calc="bmr_katch_kcal" :value="$v('bmr_katch_kcal')" hint="Needs body fat %." /></div>
-                        <div class="col-md-4"><x-assess.field name="basal_metabolic_rate" label="Device BMR (analyser)" unit="kcal" type="number" step="1" min="0" :form="$formId" :bag="$bag" :value="$v('basal_metabolic_rate')" /></div>
+                        <div class="col-md-4"><x-assess.field name="basal_metabolic_rate" label="BMR (analyser)" unit="kcal" type="number" step="1" min="0" :form="$formId" :bag="$bag" :value="$v('basal_metabolic_rate')" /></div>
                         <div class="col-md-4"><x-assess.field name="tanita_bmr_kcal" label="Device BMR" unit="kcal" type="number" step="1" min="0" :form="$formId" :bag="$bag" :value="$v('tanita_bmr_kcal')" /></div>
                         <div class="col-md-4"><x-assess.field name="tanita_bmr_kj" label="Device BMR" unit="kJ" type="number" step="1" min="0" :form="$formId" :bag="$bag" :value="$v('tanita_bmr_kj')" hint="Filled from kcal when left empty." /></div>
                         <div class="col-md-4"><x-assess.field name="metabolic_age" label="Metabolic age" unit="years" type="number" step="1" min="12" max="90" :form="$formId" :bag="$bag" :value="$v('metabolic_age')" /></div>
@@ -197,10 +197,10 @@
 
             <div class="text-center mb-3">
                 <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-save mr-1"></i> {{ $record ? 'Update measurement' : 'Save & continue to Anthropometrics' }}
+                    <i class="fas fa-save mr-1"></i> {{ $record ? 'Update body composition' : 'Save & view results' }}
                 </button>
                 @if ($record)
-                    <a href="{{ route('profilee.show', [$profilee, 'tab' => 'body-composition', 'bc' => 'new']) }}" class="btn btn-secondary ml-2">New measurement</a>
+                    <a href="{{ route('profilee.show', [$profilee, 'tab' => 'body-composition', 'bc' => 'new']) }}" class="btn btn-secondary ml-2">New body composition</a>
                 @endif
             </div>
         </form>
@@ -209,7 +209,7 @@
     {{-- History + segmental summary --}}
     <div class="col-lg-3">
         <div class="card card-outline card-light">
-            <div class="card-header"><h6 class="card-title">Measurements</h6></div>
+            <div class="card-header"><h6 class="card-title">Body composition records</h6></div>
             <ul class="list-group list-group-flush">
                 @forelse ($bcHistory as $item)
                     <li class="list-group-item d-flex justify-content-between align-items-center {{ $record && $record->id === $item->id ? 'active-history' : '' }}">
@@ -218,13 +218,13 @@
                             <small class="d-block text-muted">{{ (float) $item->weight_kg }} kg · BMI {{ (float) $item->bmi }}</small>
                         </a>
                         <form method="POST" action="{{ route('profilee.body-composition.destroy', [$profilee, $item]) }}"
-                              onsubmit="return confirm('Delete this measurement?')">
+                              onsubmit="return confirm('Delete this body composition record?')">
                             @csrf @method('DELETE')
                             <button class="btn btn-xs btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
                         </form>
                     </li>
                 @empty
-                    <li class="list-group-item text-muted">No measurements yet.</li>
+                    <li class="list-group-item text-muted">No records yet.</li>
                 @endforelse
             </ul>
         </div>

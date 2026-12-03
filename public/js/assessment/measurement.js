@@ -1,15 +1,15 @@
 /*
- * Anthropometrics form: real-time mirror of App\Services\AnthropometricCalculator.
+ * Measurement form: real-time mirror of App\Services\MeasurementCalculator.
  * The server recalculates on save; this keeps the displayed values live.
  */
 (function () {
   'use strict';
 
-  const form = document.getElementById('anthroForm');
+  const form = document.getElementById('measurementForm');
   if (!form) return;
 
   const CM_PER_INCH = 2.54;
-  // Keep in step with AnthropometricCalculator::BP_LIMITS.
+  // Keep in step with MeasurementCalculator::BP_LIMITS.
   const LIMITS = {
     systolic: [90, 140], diastolic: [60, 90], map: [70, 100],
     hr: { Male: [50, 100], Female: [55, 100], def: [50, 100] },

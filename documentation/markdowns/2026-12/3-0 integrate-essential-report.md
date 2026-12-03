@@ -1,0 +1,343 @@
+# Essential+ Report API Integration and Results Management
+
+## Objective
+
+The third-party provider has supplied the API Integration Guide for generating the **Essential+ Report**. Please review the following documentation:
+
+```text
+/documentation/api/essential-report.md
+```
+
+and implement the integration according to the documented API requirements, request payload structure, authentication process, validation rules, response handling, and report generation workflow.
+
+---
+
+# Existing Profilee Assessment Data
+
+The application already captures all required assessment information through the following modules:
+
+```text
+Profilee Information
+Questionnaires
+Measurement
+Body Composition
+```
+
+These modules should act as the source data for the Essential+ Report API request.
+
+---
+
+# Required Integration Flow
+
+## Profilee Assessment Workflow
+
+The Profilee assessment journey should now become:
+
+```text
+1. Profilee Information
+2. Questionnaires
+3. Measurement
+4. Body Composition
+5. Results & Reports
+6. Generate Essential+ Report
+```
+
+---
+
+# Results & Reports Tab
+
+Under the Profilee module, create or update the:
+
+```text
+Profilee
+└── Results & Reports
+```
+
+tab.
+
+This section will be responsible for managing all generated Essential+ Reports.
+
+---
+
+# Generate Essential+ Report
+
+## Action Button
+
+Within the **Results & Reports** tab, add a button:
+
+```text
+Generate Essential+ Report
+```
+
+### Click Action
+
+When clicked:
+
+1. Validate that all required Profilee assessment data exists.
+2. Gather data from:
+   - Profilee Information
+   - Questionnaires
+   - Measurement
+   - Body Composition
+3. Transform and map the data according to the API specification defined in:
+
+   ```text
+   /documentation/api/essential-report.md
+   ```
+
+4. Authenticate using the API credentials configured in:
+
+   ```env
+   .env
+   ```
+
+   Specifically:
+
+   ```text
+   Line 67
+   Line 68
+   ```
+
+5. Submit the request to the Essential+ Report API.
+6. Handle API validation and error responses appropriately.
+7. Store the API response for future retrieval, viewing, and auditing.
+8. Generate the Essential+ Report record within the application.
+
+---
+
+# Validation Requirements
+
+Before allowing report generation, verify that the Profilee has completed all required assessment stages.
+
+## Required Modules
+
+### Profilee Information
+
+- Complete
+
+### Questionnaires
+
+- Initial Questionnaire
+- General Health & Lifestyle Questionnaire (GHLQ)
+- Diet Questionnaire
+- GPPAQ
+
+### Measurement
+
+- Complete
+
+### Body Composition
+
+- Complete
+
+---
+
+## Validation Result
+
+If any required section is incomplete:
+
+```text
+Do not allow report generation.
+```
+
+Display a clear validation message indicating which sections are missing.
+
+### Example
+
+```text
+Unable to generate Essential+ Report.
+
+The following sections must be completed first:
+
+• Diet Questionnaire
+• Body Composition
+```
+
+---
+
+# Data Mapping
+
+Review:
+
+```text
+/documentation/api/essential-report.md
+```
+
+and create a dedicated mapping layer that transforms internal application data into the request structure expected by the Essential+ API.
+
+### Source Areas
+
+| Application Module | Data Source |
+|--------------------|------------|
+| Profilee Information | Profilee Profile |
+| Questionnaires | Questionnaire Responses |
+| Measurement | Clinical Measurements |
+| Body Composition | Composition Metrics |
+
+The mapping should be centralized and maintainable so future API updates can be applied easily.
+
+---
+
+# API Authentication
+
+The integration should use the API credentials already configured in:
+
+```env
+.env
+```
+
+### Config Requirements
+
+Move all API configuration values into a dedicated configuration file if not already implemented.
+
+Example:
+
+```php
+config/essential-report.php
+```
+
+Retrieve credentials from environment variables rather than accessing `.env` directly throughout the application.
+
+---
+
+# Store Generated Reports
+
+Maintain a local record of all generated Essential+ Reports.
+
+## Suggested Fields
+
+Create a dedicated storage mechanism (table or equivalent) containing:
+
+| Field | Description |
+|---------|-------------|
+| id | Internal ID |
+| profilee_id | Associated Profilee |
+| report_reference | External API reference |
+| report_type | Essential+ |
+| request_payload | Submitted request payload |
+| response_payload | API response |
+| generated_at | Report generation timestamp |
+| generated_by | User who generated the report |
+| status | Success / Failed / Pending |
+| error_message | API error message (if applicable) |
+| created_at | Timestamp |
+| updated_at | Timestamp |
+
+---
+
+# Results & Reports Listing
+
+Within:
+
+```text
+Profilee → Results & Reports
+```
+
+display a table of all previously generated reports.
+
+## Table Columns
+
+| Column |
+|----------|
+| Generated Date |
+| Report Type |
+| Document |
+| Status |
+| Generated By |
+| Action |
+
+### Example
+
+| Generated Date | Report Type | Document |Status | Generated By | Action |
+|---------------|------------|----------|--------|----------|-------------|
+| 2026-12-03 | Essential+ | [pdf_file](When it click it will downloaded the file) |Success | Admin User | View |
+| 2026-12-02 | Essential+ | [pdf_file](When it click it will downloaded the file) |Failed | Admin User | View Error |
+
+---
+
+# Report Actions
+
+## View Report
+
+Allow users to open and review:
+
+- Report metadata
+- Request payload
+- Response payload
+- Generated result summary
+
+---
+
+## View Error
+
+For failed requests, display:
+
+- API error messages
+- Validation errors
+- Request troubleshooting information
+
+---
+
+# Error Handling
+
+Implement robust handling for:
+
+- Missing required data
+- API authentication failures
+- Validation failures
+- Network timeouts
+- Invalid responses
+- Third-party API errors
+
+All failures should be logged and available for review.
+
+---
+
+# Architecture Requirements
+
+Update all affected components, including:
+
+## Backend
+
+- Controllers
+- Services
+- API Clients
+- DTOs / Payload Mappers
+- Models
+- Requests
+- Validation Rules
+
+## Frontend
+
+- Results & Reports Tab
+- Generate Report Button
+- Reports Table
+- Report Detail Views
+- Error Screens
+
+## Database
+
+- Report Storage Table
+- Relationships
+- Audit History
+
+---
+
+# Expected Result
+
+After implementation:
+
+1. The system can generate an Essential+ Report using the third-party API integration documented in:
+
+   ```text
+   /documentation/api/essential-report.md
+   ```
+
+2. Existing Profilee assessment data is automatically mapped into the API request payload.
+3. API credentials are retrieved from the configured environment settings.
+4. Report generation is only available when all required Profilee assessments are complete.
+5. Every generated report is stored locally for auditing and future access.
+6. The Results & Reports tab displays a complete history of generated reports.
+7. Users can review both successful and failed report generation attempts.
+8. Error handling, logging, and validation are implemented throughout the integration.
+9. The solution follows the existing Laravel architecture, service layer patterns, API integration standards, and Profilee workflow.

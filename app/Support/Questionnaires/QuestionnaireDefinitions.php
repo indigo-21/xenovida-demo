@@ -76,7 +76,8 @@ class QuestionnaireDefinitions
 
     private static function q(string $key, string $label, string $type, array $extra = []): array
     {
-        return ['key' => $key, 'label' => $label, 'type' => $type, 'required' => true] + $extra;
+        // array_merge (not +) so an explicit 'required' => false in $extra wins over the default.
+        return array_merge(['key' => $key, 'label' => $label, 'type' => $type, 'required' => true], $extra);
     }
 
     private static function yesNo(string $key, string $label, array $extra = []): array
@@ -221,7 +222,7 @@ class QuestionnaireDefinitions
                     'title' => 'Section C: General Health & Lifestyle',
                     'questions' => [
                         self::q('smoke', '9. Do you smoke?', 'radio', ['options' => self::opts(['yes' => 'Yes', 'never' => 'No (Never Smoked)', 'stopped' => 'No (Stop Smoking)'])]),
-                        self::q('cigarettes_per_day', '9a. Cigarettes per day', 'number', ['min' => 0, 'max' => 200, 'show_if' => ['key' => 'smoke', 'in' => ['yes']]]),
+                        self::q('cigarettes_per_day', '9a. Cigarettes per day', 'number', ['min' => 0, 'max' => 100, 'show_if' => ['key' => 'smoke', 'in' => ['yes']]]),
                         self::yesNo('vape', '10. Do you vape?'),
                         self::yesNo('alcohol', '11. Do you drink alcohol?'),
                         self::q('general_health', '12. General Health Over the Past Month', 'radio', ['options' => $scale]),

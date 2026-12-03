@@ -38,6 +38,16 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('Password123'),
                 'is_active' => true,
             ],
+            [
+                'firstname' => 'Ann',
+                'lastname' => 'lewis',
+                'email' => 'ann.lewis@xenovium.com',
+                'email_verified_at' => now(),
+                'user_level_id' => $levels['Clinician'] ?? 2,
+                'username' => 'ann.lewis',
+                'password' => Hash::make('Password123'),
+                'is_active' => true,
+            ],
         ];
 
         foreach ($users as $data) {

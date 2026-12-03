@@ -3,10 +3,10 @@
 namespace App\Services;
 
 /**
- * Derives the calculated Anthropometric fields. Mirrored in
- * public/js/assessment/anthropometrics.js for real-time display.
+ * Derives the calculated Measurement fields. Mirrored in
+ * public/js/assessment/measurement.js for real-time display.
  */
-class AnthropometricCalculator
+class MeasurementCalculator
 {
     /**
      * Recommended resting ranges used to raise bp_alert_triggered.

@@ -3,9 +3,10 @@
 use App\Http\Controllers\BodyCompositionController;
 use App\Http\Controllers\EssentialSheetController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ProfileeAnthropometricController;
 use App\Http\Controllers\ProfileeBodyCompositionController;
 use App\Http\Controllers\ProfileeController;
+use App\Http\Controllers\ProfileeEssentialReportController;
+use App\Http\Controllers\ProfileeMeasurementController;
 use App\Http\Controllers\ProfileeQuestionnaireController;
 use App\Http\Controllers\ProgressSheetController;
 use App\Http\Controllers\UserController;
@@ -38,7 +39,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('user-level', UserLevelController::class);
     Route::resource('profilee', ProfileeController::class);
 
-    // Assessment workflow: questionnaires -> body composition -> anthropometrics.
+    // Assessment workflow: questionnaires -> measurement -> body composition.
     Route::prefix('profilee/{profilee}')->name('profilee.')->scopeBindings()->group(function () {
         Route::post('questionnaire/{type}', [ProfileeQuestionnaireController::class, 'store'])->name('questionnaire.store');
 
@@ -46,9 +47,14 @@ Route::middleware('auth')->group(function () {
         Route::put('body-composition/{bodyComposition}', [ProfileeBodyCompositionController::class, 'update'])->name('body-composition.update');
         Route::delete('body-composition/{bodyComposition}', [ProfileeBodyCompositionController::class, 'destroy'])->name('body-composition.destroy');
 
-        Route::post('anthropometrics', [ProfileeAnthropometricController::class, 'store'])->name('anthropometrics.store');
-        Route::put('anthropometrics/{anthropometric}', [ProfileeAnthropometricController::class, 'update'])->name('anthropometrics.update');
-        Route::delete('anthropometrics/{anthropometric}', [ProfileeAnthropometricController::class, 'destroy'])->name('anthropometrics.destroy');
+        Route::post('measurement', [ProfileeMeasurementController::class, 'store'])->name('measurement.store');
+        Route::put('measurement/{measurement}', [ProfileeMeasurementController::class, 'update'])->name('measurement.update');
+        Route::delete('measurement/{measurement}', [ProfileeMeasurementController::class, 'destroy'])->name('measurement.destroy');
+
+        // Essential+ Report (third-party API): generate, review and download.
+        Route::post('essential-report', [ProfileeEssentialReportController::class, 'store'])->name('essential-report.store');
+        Route::get('essential-report/{essentialReport}', [ProfileeEssentialReportController::class, 'show'])->name('essential-report.show');
+        Route::get('essential-report/{essentialReport}/download', [ProfileeEssentialReportController::class, 'download'])->name('essential-report.download');
     });
 });
 

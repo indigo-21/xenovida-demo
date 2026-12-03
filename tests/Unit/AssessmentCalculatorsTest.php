@@ -2,8 +2,8 @@
 
 namespace Tests\Unit;
 
-use App\Services\AnthropometricCalculator;
 use App\Services\BodyCompositionCalculator;
+use App\Services\MeasurementCalculator;
 use Carbon\Carbon;
 use PHPUnit\Framework\TestCase;
 
@@ -64,42 +64,42 @@ class AssessmentCalculatorsTest extends TestCase
         $this->assertSame(180.1, BodyCompositionCalculator::inchToCm(70.9));
     }
 
-    public function test_anthropometric_derived_values(): void
+    public function test_measurement_derived_values(): void
     {
-        $this->assertSame(0.8, AnthropometricCalculator::waistToHip(80, 100));
-        $this->assertNull(AnthropometricCalculator::waistToHip(80, 0));
-        $this->assertSame(93.33, AnthropometricCalculator::meanArterialPressure(120, 80));
-        $this->assertNull(AnthropometricCalculator::meanArterialPressure(120, null));
-        $this->assertSame(6.54, AnthropometricCalculator::hba1cPercent(48));
-        $this->assertSame(4.0, AnthropometricCalculator::ratio(5, 1.25));
-        $this->assertNull(AnthropometricCalculator::ratio(5, 0));
+        $this->assertSame(0.8, MeasurementCalculator::waistToHip(80, 100));
+        $this->assertNull(MeasurementCalculator::waistToHip(80, 0));
+        $this->assertSame(93.33, MeasurementCalculator::meanArterialPressure(120, 80));
+        $this->assertNull(MeasurementCalculator::meanArterialPressure(120, null));
+        $this->assertSame(6.54, MeasurementCalculator::hba1cPercent(48));
+        $this->assertSame(4.0, MeasurementCalculator::ratio(5, 1.25));
+        $this->assertNull(MeasurementCalculator::ratio(5, 0));
 
-        $r = AnthropometricCalculator::calculate(['cholesterol' => 5, 'hdl' => 1.25, 'ldl' => 3, 'chol_hdl_ratio' => 9]);
+        $r = MeasurementCalculator::calculate(['cholesterol' => 5, 'hdl' => 1.25, 'ldl' => 3, 'chol_hdl_ratio' => 9]);
         $this->assertSame(4.0, $r['chol_hdl_ratio']);                  // computed beats a manual value
         $this->assertSame(2.4, $r['ldl_hdl_ratio']);
 
-        $kept = AnthropometricCalculator::calculate(['cholesterol' => 5, 'chol_hdl_ratio' => 3.2]);
+        $kept = MeasurementCalculator::calculate(['cholesterol' => 5, 'chol_hdl_ratio' => 3.2]);
         $this->assertSame(3.2, $kept['chol_hdl_ratio']);               // manual kept when HDL missing
     }
 
     public function test_feet_and_inches_conversion(): void
     {
-        $this->assertSame("5'9\"", AnthropometricCalculator::cmToFtIn(175.26));
-        $this->assertSame("6'0\"", AnthropometricCalculator::cmToFtIn(182.5), '12 inches rolls over to the next foot');
+        $this->assertSame("5'9\"", MeasurementCalculator::cmToFtIn(175.26));
+        $this->assertSame("6'0\"", MeasurementCalculator::cmToFtIn(182.5), '12 inches rolls over to the next foot');
 
         foreach (["5'9", "5'9\"", '5ft 9in'] as $input) {
-            $this->assertSame(175.3, AnthropometricCalculator::ftInToCm($input), $input);
+            $this->assertSame(175.3, MeasurementCalculator::ftInToCm($input), $input);
         }
-        $this->assertNull(AnthropometricCalculator::ftInToCm("9'0"), 'feet above 8');
-        $this->assertNull(AnthropometricCalculator::ftInToCm("5'12"), 'inches must be below 12');
-        $this->assertNull(AnthropometricCalculator::ftInToCm('tall'));
+        $this->assertNull(MeasurementCalculator::ftInToCm("9'0"), 'feet above 8');
+        $this->assertNull(MeasurementCalculator::ftInToCm("5'12"), 'inches must be below 12');
+        $this->assertNull(MeasurementCalculator::ftInToCm('tall'));
     }
 
     public function test_blood_pressure_alert(): void
     {
-        $this->assertFalse(AnthropometricCalculator::bpAlert(120, 80, 93.33, 70, 'Male'));
-        $this->assertTrue(AnthropometricCalculator::bpAlert(150, 80, 103.33, 70, 'Male'));
-        $this->assertTrue(AnthropometricCalculator::bpAlert(120, 80, 93.33, 52, 'Female'), 'below the female lower limit');
-        $this->assertFalse(AnthropometricCalculator::bpAlert(null, null, null, null, null));
+        $this->assertFalse(MeasurementCalculator::bpAlert(120, 80, 93.33, 70, 'Male'));
+        $this->assertTrue(MeasurementCalculator::bpAlert(150, 80, 103.33, 70, 'Male'));
+        $this->assertTrue(MeasurementCalculator::bpAlert(120, 80, 93.33, 52, 'Female'), 'below the female lower limit');
+        $this->assertFalse(MeasurementCalculator::bpAlert(null, null, null, null, null));
     }
 }

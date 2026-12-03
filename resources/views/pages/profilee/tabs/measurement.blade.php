@@ -1,20 +1,20 @@
-{{-- Tab 4: Anthropometrics --}}
+{{-- Tab 3: Measurement (source of height and weight for Body Composition) --}}
 @php
-    $isNewAn = request('anthro') === 'new';
-    $record = $isNewAn ? null : $anthro;
-    $formId = 'anthro';
-    $bag = 'anthropometric';
+    $isNewMeasurement = request('measurement') === 'new';
+    $record = $isNewMeasurement ? null : $measurement;
+    $formId = 'measurement';
+    $bag = 'measurement';
 
     $f = fn ($n) => $n === null ? null : (float) $n;
     $v = fn (string $k) => $record?->{$k};
 
-    // Auto-filled from the latest Body Composition when the field is still empty.
-    $height = $record?->height_cm ?? $latestBc?->height_cm;
-    $heightFtIn = $record?->height_ft_in ?? \App\Services\AnthropometricCalculator::cmToFtIn($f($height));
+    // A new record starts from the previous measurement's height, which rarely changes.
+    $height = $record?->height_cm ?? $latestMeasurement?->height_cm;
+    $heightFtIn = $record?->height_ft_in ?? \App\Services\MeasurementCalculator::cmToFtIn($f($height));
 
     $action = $record
-        ? route('profilee.anthropometrics.update', [$profilee, $record])
-        : route('profilee.anthropometrics.store', $profilee);
+        ? route('profilee.measurement.update', [$profilee, $record])
+        : route('profilee.measurement.store', $profilee);
 
     $check = fn (string $k) => old('_form') === $formId ? (bool) old($k) : (bool) ($record?->{$k});
 @endphp
@@ -23,7 +23,7 @@
 
 <div class="row">
     <div class="col-lg-9">
-        <form method="POST" action="{{ $action }}" id="anthroForm" novalidate
+        <form method="POST" action="{{ $action }}" id="measurementForm" novalidate
               data-gender="{{ $profilee->assessmentGender() }}">
             @csrf
             @if ($record) @method('PUT') @endif
@@ -40,12 +40,11 @@
                 </div>
             @endif
 
-            {{-- Read-only values carried over from other records --}}
+            {{-- Read-only values carried over from the Profilee record --}}
             <div class="row mb-2 small">
                 <div class="col-sm-3"><span class="text-muted">Age:</span> <strong>{{ $bcAge }} yrs</strong></div>
                 <div class="col-sm-3"><span class="text-muted">Gender:</span> <strong>{{ $profilee->gender ?? '—' }}</strong></div>
-                <div class="col-sm-3"><span class="text-muted">Weight (latest Body Composition):</span> <strong>{{ $latestBc ? (float) $latestBc->weight_kg.' kg' : '—' }}</strong></div>
-                <div class="col-sm-3"><span class="text-muted">Height (latest Body Composition):</span> <strong>{{ $latestBc ? (float) $latestBc->height_cm.' cm' : '—' }}</strong></div>
+                <div class="col-sm-6 text-muted">Height and weight entered here are reused by Body Composition.</div>
             </div>
 
             <h6 class="text-muted text-uppercase mb-2">
@@ -63,35 +62,39 @@
                         </div>
                         <div class="col-md-4 pt-4">
                             <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="anthro_electrical_implant" name="electrical_implant" value="1" @checked($check('electrical_implant'))>
-                                <label class="custom-control-label" for="anthro_electrical_implant">Has an electrical implant</label>
+                                <input type="checkbox" class="custom-control-input" id="measurement_electrical_implant" name="electrical_implant" value="1" @checked($check('electrical_implant'))>
+                                <label class="custom-control-label" for="measurement_electrical_implant">Has an electrical implant</label>
                             </div>
                         </div>
                         <div class="col-md-4 pt-4">
                             <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="anthro_exercised" name="exercised_this_morning" value="1" @checked($check('exercised_this_morning'))>
-                                <label class="custom-control-label" for="anthro_exercised">Exercised this morning</label>
+                                <input type="checkbox" class="custom-control-input" id="measurement_exercised" name="exercised_this_morning" value="1" @checked($check('exercised_this_morning'))>
+                                <label class="custom-control-label" for="measurement_exercised">Exercised this morning</label>
                             </div>
                         </div>
 
                         <div class="col-md-3">
                             <x-assess.field name="height_cm" label="Height" unit="cm" type="number" step="0.01" min="20" max="250" :form="$formId" :bag="$bag"
-                                :value="$f($height)" hint="Pre-filled from the latest Body Composition." />
+                                :required="true" :value="$f($height)"  />
                         </div>
                         <div class="col-md-3">
                             <x-assess.field name="height_ft_in" label="Height" unit="ft / in" :form="$formId" :bag="$bag" :value="$heightFtIn"
                                 placeholder="5'9" hint="Examples: 5'9 or 5ft 9in. Kept in sync with cm." />
                         </div>
                         <div class="col-md-3">
-                            <x-assess.field name="waist_circumference" label="Waist" unit="cm" type="number" step="0.01" min="0" :form="$formId" :bag="$bag" :value="$f($v('waist_circumference'))" />
+                            <x-assess.field name="weight_kg" label="Weight" unit="kg" type="number" step="0.1" min="20" max="350" :form="$formId" :bag="$bag"
+                                :required="true" :value="$f($v('weight_kg'))" />
                         </div>
                         <div class="col-md-3">
+                            <x-assess.field name="waist_circumference" label="Waist" unit="cm" type="number" step="0.01" min="0" :form="$formId" :bag="$bag" :value="$f($v('waist_circumference'))" />
+                        </div>
+                        <div class="col-md-4">
                             <x-assess.field name="hip_circumference" label="Hip" unit="cm" type="number" step="0.01" min="0" :form="$formId" :bag="$bag" :value="$f($v('hip_circumference'))" />
                         </div>
                         <div class="col-md-4">
                             <x-assess.field name="waist_to_hip_ratio" label="Waist-to-hip ratio" :form="$formId" :bag="$bag" calc="waist_to_hip_ratio" :value="$f($v('waist_to_hip_ratio'))" />
                         </div>
-                        <div class="col-md-8">
+                        <div class="col-12">
                             <x-assess.field name="type_of_exercise" type="textarea" label="Type of exercise" rows="2" :form="$formId" :bag="$bag" :value="$v('type_of_exercise')" />
                         </div>
                         <div class="col-12">
@@ -118,8 +121,8 @@
                         <div class="col-md-9"><x-assess.field name="blood_pressure_comments" type="textarea" label="Blood pressure comments" rows="2" :form="$formId" :bag="$bag" :value="$v('blood_pressure_comments')" /></div>
                         <div class="col-md-3 pt-4">
                             <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="anthro_patient_advised" name="patient_advised" value="1" @checked($check('patient_advised'))>
-                                <label class="custom-control-label" for="anthro_patient_advised">Advised to see a GP</label>
+                                <input type="checkbox" class="custom-control-input" id="measurement_patient_advised" name="patient_advised" value="1" @checked($check('patient_advised'))>
+                                <label class="custom-control-label" for="measurement_patient_advised">Advised to see a GP</label>
                             </div>
                         </div>
                     </div>
@@ -147,10 +150,10 @@
 
             <div class="text-center mb-3">
                 <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-save mr-1"></i> {{ $record ? 'Update measurement' : 'Save & view results' }}
+                    <i class="fas fa-save mr-1"></i> {{ $record ? 'Update measurement' : 'Save & continue to Body Composition' }}
                 </button>
                 @if ($record)
-                    <a href="{{ route('profilee.show', [$profilee, 'tab' => 'anthropometrics', 'anthro' => 'new']) }}" class="btn btn-secondary ml-2">New measurement</a>
+                    <a href="{{ route('profilee.show', [$profilee, 'tab' => 'measurement', 'measurement' => 'new']) }}" class="btn btn-secondary ml-2">New measurement</a>
                 @endif
             </div>
         </form>
@@ -160,15 +163,15 @@
         <div class="card card-outline card-light">
             <div class="card-header"><h6 class="card-title">Measurements</h6></div>
             <ul class="list-group list-group-flush">
-                @forelse ($anthroHistory as $item)
+                @forelse ($measurementHistory as $item)
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <a href="{{ route('profilee.show', [$profilee, 'tab' => 'anthropometrics', 'anthro' => $item->id]) }}">
+                        <a href="{{ route('profilee.show', [$profilee, 'tab' => 'measurement', 'measurement' => $item->id]) }}">
                             {{ $item->measurement_date->format('d M Y') }}
                             @if ($item->bp_alert_triggered)
                                 <small class="d-block text-danger"><i class="fas fa-exclamation-triangle"></i> BP alert</small>
                             @endif
                         </a>
-                        <form method="POST" action="{{ route('profilee.anthropometrics.destroy', [$profilee, $item]) }}"
+                        <form method="POST" action="{{ route('profilee.measurement.destroy', [$profilee, $item]) }}"
                               onsubmit="return confirm('Delete this measurement?')">
                             @csrf @method('DELETE')
                             <button class="btn btn-xs btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>

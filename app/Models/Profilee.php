@@ -55,9 +55,19 @@ class Profilee extends Model
         return $this->hasMany(BodyComposition::class);
     }
 
-    public function anthropometrics(): HasMany
+    public function measurements(): HasMany
     {
-        return $this->hasMany(Anthropometric::class);
+        return $this->hasMany(Measurement::class);
+    }
+
+    public function essentialReports(): HasMany
+    {
+        return $this->hasMany(EssentialReport::class);
+    }
+
+    public function hasEssentialReport(): bool
+    {
+        return $this->essentialReports()->where('status', EssentialReport::STATUS_SUCCESS)->exists();
     }
 
     public function latestBodyComposition(): ?BodyComposition
@@ -66,9 +76,9 @@ class Profilee extends Model
             ->orderByDesc('measurement_date')->orderByDesc('id')->first();
     }
 
-    public function latestAnthropometric(): ?Anthropometric
+    public function latestMeasurement(): ?Measurement
     {
-        return $this->anthropometrics()
+        return $this->measurements()
             ->orderByDesc('measurement_date')->orderByDesc('id')->first();
     }
 
@@ -97,9 +107,9 @@ class Profilee extends Model
         return $this->bodyCompositions()->exists();
     }
 
-    public function hasAnthropometrics(): bool
+    public function hasMeasurements(): bool
     {
-        return $this->anthropometrics()->exists();
+        return $this->measurements()->exists();
     }
 
     /**

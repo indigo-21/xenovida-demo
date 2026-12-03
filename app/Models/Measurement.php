@@ -6,13 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Anthropometric extends Model
+class Measurement extends Model
 {
     use SoftDeletes;
 
     protected $fillable = [
         'profilee_id', 'measurement_date', 'electrical_implant', 'exercised_this_morning',
-        'height_cm', 'height_ft_in', 'waist_circumference', 'hip_circumference', 'waist_to_hip_ratio',
+        'height_cm', 'height_ft_in', 'weight_kg', 'waist_circumference', 'hip_circumference', 'waist_to_hip_ratio',
         'type_of_exercise', 'body_analyser_comments',
         'systolic_bp', 'diastolic_bp', 'heart_rate', 'mean_arterial_pressure',
         'blood_pressure_comments', 'bp_alert_triggered', 'patient_advised',

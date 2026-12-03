@@ -2,25 +2,25 @@
 
 namespace App\Services;
 
-use App\Models\Anthropometric;
+use App\Models\Measurement;
 use App\Models\Profilee;
 use Illuminate\Support\Facades\Auth;
 
-class ProfileeAnthropometricService
+class ProfileeMeasurementService
 {
     /**
      * @param  array<string, mixed>  $data  validated input
      */
-    public function save(Profilee $profilee, array $data, ?Anthropometric $existing = null): Anthropometric
+    public function save(Profilee $profilee, array $data, ?Measurement $existing = null): Measurement
     {
         $data = array_map(fn ($v) => $v === '' ? null : $v, $data);
 
         // cm and ft/in stay in sync: ft/in fills cm when cm was left empty.
         if (empty($data['height_cm']) && ! empty($data['height_ft_in'])) {
-            $data['height_cm'] = AnthropometricCalculator::ftInToCm($data['height_ft_in']);
+            $data['height_cm'] = MeasurementCalculator::ftInToCm($data['height_ft_in']);
         }
 
-        $derived = AnthropometricCalculator::calculate($data, $profilee->assessmentGender());
+        $derived = MeasurementCalculator::calculate($data, $profilee->assessmentGender());
 
         $attributes = array_merge($data, $derived, ['profilee_id' => $profilee->id]);
 
@@ -33,10 +33,10 @@ class ProfileeAnthropometricService
             return $existing;
         }
 
-        return Anthropometric::create($attributes + ['created_by' => Auth::id()]);
+        return Measurement::create($attributes + ['created_by' => Auth::id()]);
     }
 
-    public function delete(Anthropometric $record): void
+    public function delete(Measurement $record): void
     {
         $record->deleted_by = Auth::id();
         $record->save();

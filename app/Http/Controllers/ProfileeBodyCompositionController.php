@@ -13,11 +13,11 @@ class ProfileeBodyCompositionController extends Controller
     {
         $this->guardWorkflow($profilee);
 
-        $record = $service->save($profilee, $request->validated());
+        $service->save($profilee, $request->validated());
 
         return redirect()
-            ->route('profilee.show', ['profilee' => $profilee, 'tab' => 'anthropometrics'])
-            ->with('success', 'Body composition saved. Continue with Anthropometrics.');
+            ->route('profilee.show', ['profilee' => $profilee, 'tab' => 'results'])
+            ->with('success', 'Body composition saved. Results & Reports are ready.');
     }
 
     public function update(ProfileeBodyCompositionRequest $request, Profilee $profilee, BodyComposition $bodyComposition, ProfileeBodyCompositionService $service)
@@ -40,9 +40,13 @@ class ProfileeBodyCompositionController extends Controller
             ->with('success', 'Body composition record deleted.');
     }
 
-    /** All four questionnaires must be completed before Body Composition. */
+    /** Questionnaires and at least one Measurement (height, weight) must exist first. */
     private function guardWorkflow(Profilee $profilee): void
     {
-        abort_unless($profilee->questionnairesComplete(), 403, 'Complete all questionnaires before Body Composition.');
+        abort_unless(
+            $profilee->questionnairesComplete() && $profilee->hasMeasurements(),
+            403,
+            'Complete the questionnaires and Measurement before Body Composition.'
+        );
     }
 }

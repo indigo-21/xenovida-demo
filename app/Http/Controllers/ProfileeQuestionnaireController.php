@@ -28,7 +28,7 @@ class ProfileeQuestionnaireController extends Controller
         }
 
         return redirect()
-            ->route('profilee.show', ['profilee' => $profilee, 'tab' => 'body-composition'])
-            ->with('success', "{$label} saved. All questionnaires are complete. Continue with Body Composition.");
+            ->route('profilee.show', ['profilee' => $profilee, 'tab' => 'measurement'])
+            ->with('success', "{$label} saved. All questionnaires are complete. Continue with Measurement.");
     }
 }

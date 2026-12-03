@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BodyComposition;
+use App\Models\Measurement;
 use App\Models\Profilee;
 use App\Models\User;
 use App\Services\QuestionnaireService;
@@ -51,6 +52,20 @@ class ProfileeWorkflowTest extends TestCase
         }
     }
 
+    private function measurementPayload(array $overrides = []): array
+    {
+        return $overrides + [
+            'measurement_date' => '2026-05-14', 'height_cm' => 180, 'weight_kg' => 80,
+        ];
+    }
+
+    private function saveMeasurement(User $user, Profilee $profilee, array $overrides = []): void
+    {
+        $this->actingAs($user)
+            ->post(route('profilee.measurement.store', $profilee), $this->measurementPayload($overrides))
+            ->assertSessionHasNoErrors();
+    }
+
     private function bodyCompositionPayload(array $overrides = []): array
     {
         return $overrides + [
@@ -60,6 +75,13 @@ class ProfileeWorkflowTest extends TestCase
             'body_fat_percentage' => 20, 'extracellular_water_kg' => 15, 'metabolic_age' => 30,
             'left_arm_muscle_mass_kg' => 2.5, 'left_arm_fat_mass_kg' => 0.6, 'physique_rating' => 5,
         ];
+    }
+
+    /** Questionnaires + Measurement done, ready for Body Composition. */
+    private function readyForBodyComposition(User $user, Profilee $profilee): void
+    {
+        $this->completeQuestionnaires($user, $profilee);
+        $this->saveMeasurement($user, $profilee);
     }
 
     public function test_guests_cannot_reach_the_profilee_module(): void
@@ -97,18 +119,25 @@ class ProfileeWorkflowTest extends TestCase
         ])->assertSessionHasErrors('email');
     }
 
-    public function test_later_steps_are_locked_until_the_questionnaires_are_complete(): void
+    public function test_steps_are_locked_until_the_previous_step_is_done(): void
     {
         $user = User::factory()->create();
         $profilee = $this->profilee();
 
+        // Measurement needs the questionnaires.
+        $this->actingAs($user)->get(route('profilee.show', [$profilee, 'tab' => 'measurement']))
+            ->assertOk()
+            ->assertDontSee('id="measurementForm"', false)
+            ->assertSee('Complete all four questionnaires first');
+        $this->actingAs($user)->post(route('profilee.measurement.store', $profilee), $this->measurementPayload())->assertForbidden();
+
+        // Body Composition needs a Measurement.
+        $this->completeQuestionnaires($user, $profilee);
         $this->actingAs($user)->get(route('profilee.show', [$profilee, 'tab' => 'body-composition']))
             ->assertOk()
             ->assertDontSee('id="bcForm"', false)
-            ->assertSee('Complete all four questionnaires first');
-
-        $this->actingAs($user)->post(route('profilee.body-composition.store', $profilee), $this->bodyCompositionPayload())
-            ->assertForbidden();
+            ->assertSee('Complete Measurement first');
+        $this->actingAs($user)->post(route('profilee.body-composition.store', $profilee), $this->bodyCompositionPayload())->assertForbidden();
     }
 
     public function test_questionnaire_validation_reports_missing_answers(): void
@@ -121,6 +150,41 @@ class ProfileeWorkflowTest extends TestCase
             ->assertSessionHasErrors(['answers.ethnic_group', 'answers.smoke', 'answers.goals']);
 
         $this->assertFalse($profilee->fresh()->questionnairesComplete());
+    }
+
+    public function test_optional_questions_can_be_left_blank(): void
+    {
+        $user = User::factory()->create();
+        $profilee = $this->profilee();
+        $service = new QuestionnaireService;
+
+        // Questions flagged required => false in the definitions.
+        $optional = [
+            'initial' => ['suffer', 'suffer_other'],
+            'ghlq' => ['sleep_factors'],
+            'gppaq' => ['occupation', 'barriers'],
+            'diet' => ['q16', 'q27'],
+        ];
+
+        foreach ($optional as $type => $keys) {
+            $answers = $this->validAnswers($type);
+            foreach ($keys as $key) {
+                unset($answers[$key]);
+            }
+            // A medical-history "yes" must not force its follow-up text areas.
+            if ($type === 'ghlq') {
+                $answers['mh_bp_you'] = 'yes';
+                unset($answers['mh_bp_you_medication'], $answers['mh_bp_you_lifestyle_change'], $answers['mh_bp_you_psychological_interventions']);
+            }
+
+            $this->actingAs($user)
+                ->post(route('profilee.questionnaire.store', [$profilee, $type]), ['answers' => $answers])
+                ->assertSessionHasNoErrors();
+        }
+
+        $required = collect($service->questions($service->definition('ghlq')))->pluck('required', 'key');
+        $this->assertFalse($required['mh_bp_you_medication']);
+        $this->assertTrue($required['smoke']);
     }
 
     public function test_poor_health_requires_a_reason_and_ranking_needs_exactly_three(): void
@@ -161,7 +225,7 @@ class ProfileeWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('cigarettes_per_day', $profilee->questionnaireResponses()->firstWhere('type', 'ghlq')->answers);
     }
 
-    public function test_completing_questionnaires_scores_them_and_unlocks_body_composition(): void
+    public function test_completing_questionnaires_scores_them_and_unlocks_measurement(): void
     {
         $user = User::factory()->create();
         $profilee = $this->profilee();
@@ -175,20 +239,102 @@ class ProfileeWorkflowTest extends TestCase
         $this->assertGreaterThan(0, $diet->scores['total']);
         $this->assertNotNull($profilee->questionnaireResponses()->firstWhere('type', 'gppaq')->scores['pai']);
 
-        $this->actingAs($user)->get(route('profilee.show', [$profilee, 'tab' => 'body-composition']))
+        $this->actingAs($user)->get(route('profilee.show', [$profilee, 'tab' => 'measurement']))
             ->assertOk()
-            ->assertSee('id="bcForm"', false);
+            ->assertSee('id="measurementForm"', false);
     }
 
-    public function test_body_composition_derives_age_gender_and_metrics_server_side(): void
+    public function test_last_questionnaire_leads_to_the_measurement_step(): void
+    {
+        $user = User::factory()->create();
+        $profilee = $this->profilee();
+
+        $this->completeQuestionnaires($user, $profilee);
+
+        $this->actingAs($user)
+            ->post(route('profilee.questionnaire.store', [$profilee, 'gppaq']), ['answers' => $this->validAnswers('gppaq')])
+            ->assertRedirect(route('profilee.show', ['profilee' => $profilee, 'tab' => 'measurement']));
+    }
+
+    public function test_measurement_requires_height_and_weight_and_uses_its_own_error_bag(): void
     {
         $user = User::factory()->create();
         $profilee = $this->profilee();
         $this->completeQuestionnaires($user, $profilee);
 
         $this->actingAs($user)
+            ->post(route('profilee.measurement.store', $profilee), ['measurement_date' => '2026-05-14'])
+            ->assertSessionHasErrorsIn('measurement', ['weight_kg', 'height_cm']);
+
+        $this->assertSame(0, Measurement::count());
+    }
+
+    public function test_measurement_calculates_values_and_leads_to_body_composition(): void
+    {
+        $user = User::factory()->create();
+        $profilee = $this->profilee();
+        $this->completeQuestionnaires($user, $profilee);
+
+        $payload = $this->measurementPayload([
+            'height_cm' => '', 'height_ft_in' => "5'9", 'waist_circumference' => 80, 'hip_circumference' => 100,
+            'systolic_bp' => 150, 'diastolic_bp' => 90, 'heart_rate' => 70,
+            'hba1c_mmol' => 48, 'hba1c_percent' => 6.54, 'cholesterol' => 5, 'hdl' => 1.25, 'ldl' => 3,
+        ]);
+
+        $this->actingAs($user)->post(route('profilee.measurement.store', $profilee), $payload)
+            ->assertRedirect(route('profilee.show', ['profilee' => $profilee, 'tab' => 'body-composition']));
+
+        $mt = $profilee->fresh()->latestMeasurement();
+        $this->assertEquals(80.0, $mt->weight_kg);
+        $this->assertEquals(0.8, $mt->waist_to_hip_ratio);
+        $this->assertEquals(110.0, $mt->mean_arterial_pressure);
+        $this->assertEquals(175.3, $mt->height_cm, 'cm is filled from ft/in when left empty');
+        $this->assertSame("5'9\"", $mt->height_ft_in);
+        $this->assertEquals(4.0, $mt->chol_hdl_ratio);
+        $this->assertEquals(2.4, $mt->ldl_hdl_ratio);
+        $this->assertEquals(6.54, $mt->hba1c_percent);
+        $this->assertTrue($mt->bp_alert_triggered);
+    }
+
+    public function test_invalid_feet_and_inches_are_rejected(): void
+    {
+        $user = User::factory()->create();
+        $profilee = $this->profilee();
+        $this->completeQuestionnaires($user, $profilee);
+
+        $this->actingAs($user)
+            ->post(route('profilee.measurement.store', $profilee), $this->measurementPayload(['height_ft_in' => "5'12"]))
+            ->assertSessionHasErrorsIn('measurement', 'height_ft_in');
+    }
+
+    public function test_body_composition_form_is_prefilled_from_the_latest_measurement(): void
+    {
+        $user = User::factory()->create();
+        $profilee = $this->profilee();
+        $this->completeQuestionnaires($user, $profilee);
+        $this->saveMeasurement($user, $profilee, ['measurement_date' => '2026-01-01', 'height_cm' => 170, 'weight_kg' => 70]);
+        $this->saveMeasurement($user, $profilee, ['measurement_date' => '2026-04-01', 'height_cm' => 171.5, 'weight_kg' => 72.5]);
+
+        $html = $this->actingAs($user)
+            ->get(route('profilee.show', [$profilee, 'tab' => 'body-composition']))
+            ->assertOk()
+            ->assertSee('id="bcForm"', false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/name="height_cm"[^>]*value="171.5"|value="171.5"[^>]*name="height_cm"/', $html, 'latest height');
+        $this->assertMatchesRegularExpression('/name="weight_kg"[^>]*value="72.5"|value="72.5"[^>]*name="weight_kg"/', $html, 'latest weight');
+        $this->assertMatchesRegularExpression('/name="height_inch"[^>]*value="67.5"|value="67.5"[^>]*name="height_inch"/', $html, 'inches derived from cm');
+    }
+
+    public function test_body_composition_derives_age_gender_and_metrics_server_side(): void
+    {
+        $user = User::factory()->create();
+        $profilee = $this->profilee();
+        $this->readyForBodyComposition($user, $profilee);
+
+        $this->actingAs($user)
             ->post(route('profilee.body-composition.store', $profilee), $this->bodyCompositionPayload())
-            ->assertRedirect(route('profilee.show', ['profilee' => $profilee, 'tab' => 'anthropometrics']));
+            ->assertRedirect(route('profilee.show', ['profilee' => $profilee, 'tab' => 'results']));
 
         $bc = BodyComposition::firstOrFail();
         $this->assertSame('Male', $bc->gender, 'gender comes from the Profilee record');
@@ -208,7 +354,7 @@ class ProfileeWorkflowTest extends TestCase
     {
         $user = User::factory()->create();
         $profilee = $this->profilee();
-        $this->completeQuestionnaires($user, $profilee);
+        $this->readyForBodyComposition($user, $profilee);
 
         $this->actingAs($user)
             ->post(route('profilee.body-composition.store', $profilee), $this->bodyCompositionPayload(['weight_kg' => 5, 'height_cm' => '']))
@@ -217,78 +363,62 @@ class ProfileeWorkflowTest extends TestCase
         $this->assertSame(0, BodyComposition::count());
     }
 
-    public function test_anthropometrics_unlock_after_body_composition_and_calculate_values(): void
-    {
-        $user = User::factory()->create();
-        $profilee = $this->profilee();
-        $this->completeQuestionnaires($user, $profilee);
-
-        $payload = [
-            'measurement_date' => '2026-05-14', 'height_ft_in' => "5'9", 'waist_circumference' => 80, 'hip_circumference' => 100,
-            'systolic_bp' => 150, 'diastolic_bp' => 90, 'heart_rate' => 70,
-            'hba1c_mmol' => 48, 'hba1c_percent' => 6.54, 'cholesterol' => 5, 'hdl' => 1.25, 'ldl' => 3,
-        ];
-
-        $this->actingAs($user)->post(route('profilee.anthropometrics.store', $profilee), $payload)->assertForbidden();
-
-        $this->actingAs($user)->post(route('profilee.body-composition.store', $profilee), $this->bodyCompositionPayload());
-
-        $this->actingAs($user)->post(route('profilee.anthropometrics.store', $profilee), $payload)
-            ->assertRedirect(route('profilee.show', ['profilee' => $profilee, 'tab' => 'results']));
-
-        $an = $profilee->fresh()->latestAnthropometric();
-        $this->assertEquals(0.8, $an->waist_to_hip_ratio);
-        $this->assertEquals(110.0, $an->mean_arterial_pressure);
-        $this->assertEquals(175.3, $an->height_cm, 'cm is filled from ft/in when left empty');
-        $this->assertSame("5'9\"", $an->height_ft_in);
-        $this->assertEquals(4.0, $an->chol_hdl_ratio);
-        $this->assertEquals(2.4, $an->ldl_hdl_ratio);
-        $this->assertEquals(6.54, $an->hba1c_percent);
-        $this->assertTrue($an->bp_alert_triggered);
-    }
-
-    public function test_invalid_feet_and_inches_are_rejected(): void
-    {
-        $user = User::factory()->create();
-        $profilee = $this->profilee();
-        $this->completeQuestionnaires($user, $profilee);
-        $this->actingAs($user)->post(route('profilee.body-composition.store', $profilee), $this->bodyCompositionPayload());
-
-        $this->actingAs($user)
-            ->post(route('profilee.anthropometrics.store', $profilee), ['measurement_date' => '2026-05-14', 'height_ft_in' => "5'12"])
-            ->assertSessionHasErrorsIn('anthropometric', 'height_ft_in');
-    }
-
     public function test_results_tab_summarises_the_whole_journey(): void
     {
         $user = User::factory()->create();
         $profilee = $this->profilee();
         $this->completeQuestionnaires($user, $profilee);
-        $this->actingAs($user)->post(route('profilee.body-composition.store', $profilee), $this->bodyCompositionPayload());
-        $this->actingAs($user)->post(route('profilee.anthropometrics.store', $profilee), [
-            'measurement_date' => '2026-05-14', 'systolic_bp' => 120, 'diastolic_bp' => 80,
-        ]);
+        $this->saveMeasurement($user, $profilee, ['systolic_bp' => 120, 'diastolic_bp' => 80, 'waist_circumference' => 80, 'hip_circumference' => 100]);
 
+        // Results stay locked until Body Composition is saved.
         $this->actingAs($user)->get(route('profilee.show', [$profilee, 'tab' => 'results']))
+            ->assertDontSee('Print / Save as PDF');
+
+        $this->actingAs($user)->post(route('profilee.body-composition.store', $profilee), $this->bodyCompositionPayload());
+
+        $html = $this->actingAs($user)->get(route('profilee.show', [$profilee, 'tab' => 'results']))
             ->assertOk()
             ->assertSee('Results &amp; Reports', false)
             ->assertSee('Diet scores')
             ->assertSee('Physical Activity Index')
             ->assertSee('Segmental analysis')
-            ->assertSee('Waist-to-hip ratio');
+            ->assertSee('Waist-to-hip ratio')
+            ->getContent();
+
+        $this->assertSame(substr_count($html, '<div'), substr_count($html, '</div>'), 'unbalanced <div> tags on the page');
+
+        // Measurement (step 3) is reported before Body Composition (step 4).
+        $this->assertLessThan(strpos($html, 'Body composition ·'), strpos($html, 'Measurement ·'));
     }
 
-    public function test_body_composition_records_belong_to_their_profilee(): void
+    public function test_rendered_pages_use_measurement_wording_and_workflow_order(): void
+    {
+        $user = User::factory()->create();
+        $profilee = $this->profilee();
+        $this->readyForBodyComposition($user, $profilee);
+
+        $html = $this->actingAs($user)->get(route('profilee.show', $profilee))->assertOk()->getContent();
+
+        $this->assertStringNotContainsStringIgnoringCase('anthropometric', $html);
+        $positions = collect(['tab-info-link', 'tab-questionnaires-link', 'tab-measurement-link', 'tab-body-composition-link'])
+            ->map(fn ($id) => strpos($html, $id));
+        $this->assertFalse($positions->contains(false));
+        $this->assertSame($positions->sort()->values()->all(), $positions->values()->all(), 'tabs appear in workflow order');
+    }
+
+    public function test_measurement_and_body_composition_records_belong_to_their_profilee(): void
     {
         $user = User::factory()->create();
         $owner = $this->profilee();
         $other = $this->profilee(['email' => 'other@example.com']);
-        $this->completeQuestionnaires($user, $owner);
+        $this->readyForBodyComposition($user, $owner);
         $this->actingAs($user)->post(route('profilee.body-composition.store', $owner), $this->bodyCompositionPayload());
-        $record = BodyComposition::firstOrFail();
 
         $this->actingAs($user)
-            ->delete(route('profilee.body-composition.destroy', [$other, $record]))
+            ->delete(route('profilee.body-composition.destroy', [$other, BodyComposition::firstOrFail()]))
+            ->assertNotFound();
+        $this->actingAs($user)
+            ->delete(route('profilee.measurement.destroy', [$other, Measurement::firstOrFail()]))
             ->assertNotFound();
     }
 
@@ -301,7 +431,7 @@ class ProfileeWorkflowTest extends TestCase
             ->assertRedirect(route('profilee.index'));
 
         $this->assertSoftDeleted($profilee);
-        $this->assertSame($user->id, $profilee->fresh()->deleted_by ?? Profilee::withTrashed()->find($profilee->id)->deleted_by);
+        $this->assertSame($user->id, Profilee::withTrashed()->find($profilee->id)->deleted_by);
     }
 
     public function test_navigation_and_list_use_profilee_wording(): void

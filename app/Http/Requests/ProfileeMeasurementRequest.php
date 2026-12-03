@@ -2,13 +2,13 @@
 
 namespace App\Http\Requests;
 
-use App\Services\AnthropometricCalculator;
+use App\Services\MeasurementCalculator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-class ProfileeAnthropometricRequest extends FormRequest
+class ProfileeMeasurementRequest extends FormRequest
 {
-    protected $errorBag = 'anthropometric';
+    protected $errorBag = 'measurement';
 
     public function authorize(): bool
     {
@@ -33,7 +33,8 @@ class ProfileeAnthropometricRequest extends FormRequest
             'electrical_implant' => ['boolean'],
             'exercised_this_morning' => ['boolean'],
 
-            'height_cm' => ['nullable', 'numeric', 'between:20,250'],
+            'height_cm' => ['required_without:height_ft_in', 'nullable', 'numeric', 'between:20,250'],
+            'weight_kg' => ['required', 'numeric', 'between:20,350'],
             'height_ft_in' => ['nullable', 'string', 'max:20'],
             'waist_circumference' => $decimal,
             'hip_circumference' => $decimal,
@@ -61,7 +62,7 @@ class ProfileeAnthropometricRequest extends FormRequest
     {
         $validator->after(function (Validator $v) {
             $ftIn = $this->input('height_ft_in');
-            if (filled($ftIn) && AnthropometricCalculator::ftInToCm($ftIn) === null) {
+            if (filled($ftIn) && MeasurementCalculator::ftInToCm($ftIn) === null) {
                 $v->errors()->add('height_ft_in', "Use a format like 5'9, 5'9\" or 5ft 9in (feet 0-8, inches below 12).");
             }
 
@@ -77,6 +78,7 @@ class ProfileeAnthropometricRequest extends FormRequest
     {
         return [
             'height_cm' => 'height',
+            'weight_kg' => 'weight',
             'height_ft_in' => 'height (ft/in)',
             'systolic_bp' => 'systolic BP',
             'diastolic_bp' => 'diastolic BP',

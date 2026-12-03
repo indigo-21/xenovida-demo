@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Anthropometric;
 use App\Models\BodyComposition;
+use App\Models\Measurement;
 use App\Models\Profilee;
 use App\Support\Questionnaires\QuestionnaireDefinitions;
 use Carbon\Carbon;
@@ -11,29 +11,32 @@ use Illuminate\Http\Request;
 
 /**
  * Assembles everything the Profilee detail tabs need and enforces workflow ordering:
- * Information -> Questionnaires -> Body Composition -> Anthropometrics -> Results.
+ * Information -> Questionnaires -> Measurement -> Body Composition -> Results.
  */
 class ProfileeAssessmentService
 {
-    public const TABS = ['info', 'questionnaires', 'body-composition', 'anthropometrics', 'results'];
+    public const TABS = ['info', 'questionnaires', 'measurement', 'body-composition', 'results'];
 
-    public function __construct(private readonly QuestionnaireService $questionnaires) {}
+    public function __construct(
+        private readonly QuestionnaireService $questionnaires,
+        private readonly EssentialReportReadiness $reportReadiness,
+    ) {}
 
     /**
      * Which workflow steps are open for this profilee.
      *
-     * @return array{questionnaires: bool, 'body-composition': bool, anthropometrics: bool, results: bool}
+     * @return array{questionnaires: bool, measurement: bool, 'body-composition': bool, results: bool}
      */
     public function unlocked(Profilee $profilee): array
     {
         $questionnairesDone = $profilee->questionnairesComplete();
-        $hasBc = $profilee->hasBodyComposition();
+        $hasMeasurement = $profilee->hasMeasurements();
 
         return [
             'questionnaires' => true,
-            'body-composition' => $questionnairesDone,
-            'anthropometrics' => $questionnairesDone && $hasBc,
-            'results' => $questionnairesDone && $hasBc && $profilee->hasAnthropometrics(),
+            'measurement' => $questionnairesDone,
+            'body-composition' => $questionnairesDone && $hasMeasurement,
+            'results' => $questionnairesDone && $hasMeasurement && $profilee->hasBodyComposition(),
         ];
     }
 
@@ -65,13 +68,14 @@ class ProfileeAssessmentService
 
         $latestBc = $profilee->latestBodyComposition();
         $bcHistory = $profilee->bodyCompositions()->orderByDesc('measurement_date')->orderByDesc('id')->get();
-        $anthroHistory = $profilee->anthropometrics()->orderByDesc('measurement_date')->orderByDesc('id')->get();
+        $measurementHistory = $profilee->measurements()->orderByDesc('measurement_date')->orderByDesc('id')->get();
 
         $bc = $this->pick($bcHistory, $request->query('bc'));
-        $anthro = $this->pick($anthroHistory, $request->query('anthro'));
+        $measurement = $this->pick($measurementHistory, $request->query('measurement'));
         $bc?->load('segmental');
 
         $today = Carbon::today();
+        $essentialReports = $profilee->essentialReports()->with('generator')->latest()->latest('id')->get();
 
         return [
             'profilee' => $profilee,
@@ -88,10 +92,14 @@ class ProfileeAssessmentService
             'bcHistory' => $bcHistory,
             'latestBc' => $latestBc,
             'bcAge' => BodyCompositionCalculator::age($profilee->dob, $today),
-            'anthro' => $anthro,
-            'anthroHistory' => $anthroHistory,
-            'latestAnthro' => $anthroHistory->first(),
+            'measurement' => $measurement,
+            'measurementHistory' => $measurementHistory,
+            'latestMeasurement' => $measurementHistory->first(),
             'today' => $today->toDateString(),
+            'essentialReports' => $essentialReports,
+            'hasEssentialReport' => $essentialReports->contains(fn ($r) => $r->isSuccess()),
+            // Pre-flight result for the Generate button; the server re-checks on click.
+            'reportReadiness' => $unlocked['results'] ? $this->reportReadiness->check($profilee) : null,
         ];
     }
 
@@ -123,7 +131,7 @@ class ProfileeAssessmentService
         ], fn ($v) => $v !== null);
     }
 
-    private function pick($history, mixed $id): Anthropometric|BodyComposition|null
+    private function pick($history, mixed $id): Measurement|BodyComposition|null
     {
         if ($id) {
             return $history->firstWhere('id', (int) $id) ?? $history->first();
