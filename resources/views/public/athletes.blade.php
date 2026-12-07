@@ -15,7 +15,7 @@
                     <p class="lead my-4">High protein, chef-made meals delivered across the UK. Hit your macros without touching a pan, fresh and ready in 3 minutes.</p>
                     <div class="d-flex flex-wrap gap-3 align-items-center">
                         <a href="{{ $menuUrl }}" class="btn btn-brand btn-lg">Claim your 50% off</a>
-                        <span class="from-price">From <strong>£6.95</strong>/meal</span>
+                        <span class="from-price">From <strong>₱6.95</strong>/meal</span>
                     </div>
                 </div>
                 <div class="col-lg-5 d-none d-lg-block">

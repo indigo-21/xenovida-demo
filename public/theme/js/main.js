@@ -33,7 +33,7 @@
 
   const state = { cat: 'All', diets: new Set(), q: '', sort: 'featured', portion: 'regular', cart: {} };
   const $ = (s, el = document) => el.querySelector(s);
-  const money = n => '£' + n.toFixed(2);
+  const money = n => '₱' + n.toFixed(2);
   const mealPrice = m => m.price + (state.portion === 'large' ? LARGE_EXTRA : 0);
   const mealCals = m => Math.round(m.cals * (state.portion === 'large' ? LARGE_CAL : 1));
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
