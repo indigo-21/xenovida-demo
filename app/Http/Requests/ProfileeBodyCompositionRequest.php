@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\BodyCompositionSegmental;
 use App\Models\Profilee;
+use App\Support\Reports\ReferenceRanges;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -50,11 +51,19 @@ class ProfileeBodyCompositionRequest extends FormRequest
             'basal_metabolic_rate' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'metabolic_age' => ['nullable', 'integer', 'between:12,90'],
 
-            'physique_rating' => ['nullable', 'integer', 'between:1,9'],
+            // Physique Rating Chart code: fat row 1-6 (tens) and muscle column 1-9 (units), so 11 to 69 without 20, 30, ...
+            'physique_rating' => ['nullable', 'integer', 'between:11,69', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! ReferenceRanges::isPhysiqueCode($value)) {
+                    $fail('The physique rating must be a chart code from 11 to 69 (the last digit 1 to 9).');
+                }
+            }],
         ];
 
+        // Device scores run from -4 to 4 (a negative score means below the reference); masses are 0 or more.
         foreach (BodyCompositionSegmental::segmentColumns(entryOnly: true) as $column) {
-            $rules[$column] = ['nullable', 'numeric', 'min:0', 'max:9999'];
+            $rules[$column] = str_ends_with($column, '_score')
+                ? ['nullable', 'numeric', 'between:-4,4']
+                : ['nullable', 'numeric', 'min:0', 'max:9999'];
         }
 
         return $rules;

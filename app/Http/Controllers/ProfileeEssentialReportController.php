@@ -4,29 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\EssentialReport;
 use App\Models\Profilee;
-use App\Services\ProfileeEssentialReportService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class ProfileeEssentialReportController extends Controller
 {
-    /**
-     * Generate an Essential+ Report from the profilee's assessment data.
-     */
-    public function store(Request $request, Profilee $profilee, ProfileeEssentialReportService $service)
-    {
-        $result = $service->generate($profilee, $request->user());
-
-        $redirect = redirect()->route('profilee.show', ['profilee' => $profilee, 'tab' => 'results']);
-
-        return match ($result['status']) {
-            'success' => $redirect->with('success', $result['message'])->with('essential_report_id', $result['report']->id),
-            'blocked' => $redirect->with('report_blocked', $result['missing']),
-            'failed' => $redirect->with('report_failed', ['id' => $result['report']->id, 'message' => $result['message']]),
-            default => $redirect->with('error', $result['message']),
-        };
-    }
-
     /**
      * Report metadata, request and response payloads, and any error details.
      */

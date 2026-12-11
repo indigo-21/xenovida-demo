@@ -10,12 +10,12 @@
     $rows = fn (array $items) => collect($items)->filter(fn ($i) => $i[1] !== null);
 @endphp
 
-@include('pages.profilee.partials.essential-report')
+@include('pages.profilee.partials.reports-list')
 
 <div class="report">
     <div class="d-none d-print-block mb-3">
         <h3 class="mb-0">{{ config('app.name') }}</h3>
-        <small class="text-muted">Assessment report · generated {{ now()->format('d M Y H:i') }}</small>
+        <small class="text-muted">Assessment summary · generated {{ now()->format('d M Y H:i') }}</small>
     </div>
 
     <div class="card card-outline card-light mb-3">

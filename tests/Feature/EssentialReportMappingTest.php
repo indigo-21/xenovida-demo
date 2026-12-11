@@ -122,7 +122,7 @@ class EssentialReportMappingTest extends TestCase
         $this->assertSame(180.0, $bc['height_cm']);
         $this->assertSame(80.0, $bc['weight_kg']);
         $this->assertSame(1800, $bc['basal_metabolic_rate']);
-        $this->assertSame(5, $bc['physique_rating']);
+        $this->assertSame(45, $bc['physique_rating']);
         $this->assertSame(['left_arm' => ['muscle_score' => 1.0, 'muscle_mass_kg' => 2.5, 'fat_score' => 0.0, 'fat_mass_kg' => 0.6]], $bc['segmental']);
     }
 

@@ -71,7 +71,7 @@ trait BuildsAssessments
             'body_fat_percentage' => 20, 'muscle_mass_kg' => 36, 'bone_mass_kg' => 3.1, 'visceral_fat_score' => 5,
             'extracellular_water_kg' => 15, 'phase_angle' => 6.2, 'metabolic_age' => 30, 'basal_metabolic_rate' => 1800,
             'left_arm_muscle_score' => 1, 'left_arm_muscle_mass_kg' => 2.5, 'left_arm_fat_score' => 0, 'left_arm_fat_mass_kg' => 0.6,
-            'physique_rating' => 5,
+            'physique_rating' => 45,
         ];
     }
 

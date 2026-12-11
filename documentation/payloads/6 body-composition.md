@@ -52,7 +52,7 @@
 | `basal_metabolic_rate` | Device BMR (analyser) | unsigned smallint kcal | No | — | 0 | 65535 | — | nullable\|integer\|min:0\|max:65535 | — | User Input | — |
 | `metabolic_age` | Metabolic age | unsigned tinyint years | No | — | 12 | 90 | — | nullable\|integer\|between:12,90 | — | User Input | The source mentions "API 1 to 120" for the external API; this form uses 12-90. |
 | `metabolic_age_difference` | Metabolic age difference | integer (years) | No | Calculated at read time | — | — | — | not accepted from input | Needs `metabolic_age`. | Auto-Generated | `age - metabolic_age`. Positive = "N yrs younger", negative = "N yrs older", zero = "same as actual". Model accessors `metabolic_age_difference` and `metabolic_age_label`. |
-| `physique_rating` | Physique rating | unsigned tinyint | No | — | 1 | 9 | — | nullable\|integer\|between:1,9 | — | User Input | Stored in `body_composition_segmentals`. The source mentions a "1 to 9 versus 11 to 69 mismatch" without detail; 1-9 is enforced. |
+| `physique_rating` | Physique rating | unsigned tinyint | No | — | 11 | 69 | — | nullable\|integer\|between:11,69; last digit 1-9 | — | User Input | Physique Rating Chart code (`documentation/.slider-bar-reference.md` section 11): tens digit = fat row 1 Obese, 2 Over fat, 3-4 Healthy, 5 Under fat, 6 Low fat; units digit = muscle column 1-9 (1-3 "-", 4-6 "0", 7-9 "+"). Stored in `body_composition_segmentals`. A value saved earlier on the 1-9 scale is shown as legacy and is not sent to the provider. |
 
 ### 2.2 Segmental analysis (`body_composition_segmentals`, one row per body composition)
 
@@ -60,25 +60,25 @@ Five segments: left arm, right arm, trunk, left leg, right leg. Submitted as top
 
 | Field Name | Label | Data Type | Required | Default Value | Minimum Value | Maximum Value | Accepted Values | Validation Rules | Conditional Logic | Data Source | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `left_arm_muscle_score` | Left Arm: Muscle Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `left_arm_muscle_score` | Left Arm: Muscle Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `left_arm_muscle_mass_kg` | Left Arm: Muscle Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
-| `left_arm_fat_score` | Left Arm: Fat Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `left_arm_fat_score` | Left Arm: Fat Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `left_arm_fat_mass_kg` | Left Arm: Fat Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
-| `right_arm_muscle_score` | Right Arm: Muscle Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `right_arm_muscle_score` | Right Arm: Muscle Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `right_arm_muscle_mass_kg` | Right Arm: Muscle Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
-| `right_arm_fat_score` | Right Arm: Fat Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `right_arm_fat_score` | Right Arm: Fat Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `right_arm_fat_mass_kg` | Right Arm: Fat Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
-| `trunk_muscle_score` | Trunk: Muscle Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `trunk_muscle_score` | Trunk: Muscle Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `trunk_muscle_mass_kg` | Trunk: Muscle Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
-| `trunk_fat_score` | Trunk: Fat Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `trunk_fat_score` | Trunk: Fat Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `trunk_fat_mass_kg` | Trunk: Fat Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
-| `left_leg_muscle_score` | Left Leg: Muscle Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `left_leg_muscle_score` | Left Leg: Muscle Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `left_leg_muscle_mass_kg` | Left Leg: Muscle Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
-| `left_leg_fat_score` | Left Leg: Fat Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `left_leg_fat_score` | Left Leg: Fat Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `left_leg_fat_mass_kg` | Left Leg: Fat Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
-| `right_leg_muscle_score` | Right Leg: Muscle Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `right_leg_muscle_score` | Right Leg: Muscle Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `right_leg_muscle_mass_kg` | Right Leg: Muscle Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
-| `right_leg_fat_score` | Right Leg: Fat Score | decimal(8,2) score | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
+| `right_leg_fat_score` | Right Leg: Fat Score | decimal(8,2) score | No | — | -4 | 4 | — | nullable\|numeric\|between:-4,4 | — | User Input | Device score; a negative score means below the reference. |
 | `right_leg_fat_mass_kg` | Right Leg: Fat Mass (kg) | decimal(8,2) kg | No | — | 0 | 9999 | — | nullable\|numeric\|min:0\|max:9999 | — | User Input | — |
 
 **Stored but not shown in the entry form** (for device imports, never validated, null unless an import fills them): `<segment>_fat_percent`, `<segment>_fat_amount`, `<segment>_free_fat_score` for each of the five segments. The summary table shows **Fat Mass** from `<segment>_fat_amount` when present, otherwise from `<segment>_fat_mass_kg`.
@@ -120,7 +120,7 @@ Five segments: left arm, right arm, trunk, left leg, right leg. Submitted as top
 - **Date:** `measurement_date` cannot be in the future.
 - **Enums:** `gender` in {Male, Female}; `body_type` in {Normal, Athletic}.
 - **Integers:** `visceral_fat_score`, `metabolic_age`, `physique_rating`, the three device BMR fields.
-- **Segmental fields:** every `<segment>_muscle_score|muscle_mass_kg|fat_score|fat_mass_kg` is `nullable|numeric|min:0|max:9999`.
+- **Segmental fields:** `<segment>_muscle_score` and `<segment>_fat_score` are `nullable|numeric|between:-4,4`; `<segment>_muscle_mass_kg` and `<segment>_fat_mass_kg` are `nullable|numeric|min:0|max:9999`.
 - **Not accepted from input** (always recalculated): `age`, `height_inch`, `fat_mass_kg`, `bmi`, `fat_free_mass_kg`, `muscle_mass_percentage`, `ffmi`, `skeletal_muscle_mass_kg`, `total_body_water_kg`, `total_body_water_percentage`, `intracellular_water_kg`, `ecw_icw_ratio`, `ecw_tbw_ratio`, `bmr_kcal`, `bmr_katch_kcal`.
 - **Workflow guard:** `403` unless the questionnaires are complete and a Measurement exists.
 
@@ -243,7 +243,36 @@ Let `W` = weight (kg), `H` = height (cm), `h` = `H / 100`, `BF` = body fat %, `a
 - Tanita file import (BMI from device, FFM from `FFMAMT`, TBW from `WTRAMT`/`WTRPER`).
 - The public `/demo` Body Composition form posts to the external Xenovida API with its own field set and is a different integration.
 
-## 10. Example Payload
+## 10. Import from a Tanita MC-780 file
+
+The **Import File** button on the Basic information card fills the form from an analyser export (`.csv`, `.xlsx`, `.xls`, max 5 MB). Reference: `documentation/reference-documents/Tanita MC-780.csv`. Implementation: `TanitaFileParser` (read), `TanitaFieldMapper` (map), `BodyCompositionImportService` (orchestrate), `POST /profilee/{profilee}/body-composition/import` (JSON), `public/js/assessment/body-composition-import.js` (fill the form).
+
+- **Read-only:** the endpoint saves nothing and does not store the upload. Persistence happens only through Save.
+- **Same gate as Body Composition:** questionnaires complete and a Measurement exists (`403` otherwise).
+- **Required columns** (all 38 must be in the header, case-insensitive): `MDATE, MTIME, BODY, FATPER, FATAMT, FFMAMT, MSLAMT, BONE, WTRAMT, WTRPER, ICW, ECW, BMI, VFR, BMRAMT, BMRAMTJ, BMRSCORE, MAGE` and `{RLG,LLG,RAM,LAM,MBD}{FATSCORE,FATAMT,MSLAMT,MSLSCORE}`. Otherwise the user sees *Unable to import file. The uploaded file does not match the expected Tanita MC-780 format.* with the list of missing columns.
+- **Several rows:** the most recent by `MDATE` / `MTIME` is used.
+
+| File column | Form field | Notes |
+| --- | --- | --- |
+| `MDATE` | `measurement_date` | `dd/mm/yyyy` (also `yyyy-mm-dd` or an Excel date). Not imported when in the future. |
+| `MTIME` | none | Shown in the import summary only; there is no time field. |
+| `BODY` | `body_type` | `0` = Normal (Standard), `1` = Athletic. |
+| `FATPER` | `body_fat_percentage` | |
+| `MSLAMT` | `muscle_mass_kg` | |
+| `BONE` | `bone_mass_kg` | |
+| `ECW` | `extracellular_water_kg` | |
+| `VFR` | `visceral_fat_score` | |
+| `BMRAMT` | `basal_metabolic_rate` | Analyser BMR (kcal). |
+| `BMRAMTJ` | `tanita_bmr_kj` | |
+| `BMRSCORE` | `tanita_bmr_kcal` | **Only when it is 500 or more.** In the reference export it is `9`, a device score and not energy, so it is skipped with a note. |
+| `MAGE` | `metabolic_age` | |
+| `RLG` / `LLG` / `RAM` / `LAM` / `MBD` + `FATSCORE` / `FATAMT` / `MSLAMT` / `MSLSCORE` | `<segment>_fat_score` / `_fat_mass_kg` / `_muscle_mass_kg` / `_muscle_score` | right leg, left leg, right arm, left arm, trunk. |
+| `FATAMT`, `FFMAMT`, `WTRAMT`, `WTRPER`, `ICW`, `BMI` | not written | The form calculates these itself. The device values are shown next to the calculated ones for comparison. |
+| `GENDER`, `AGE`, `HEIGHT`, `WEIGHT kg` | ignored | They come from Profilee Information and Measurement. A weight or height that differs from Measurement is flagged. |
+
+Values outside the save-time ranges are still filled (so they can be corrected) and flagged with a warning.
+
+## 11. Example Payload
 
 ```json
 {
@@ -261,7 +290,7 @@ Let `W` = weight (kg), `H` = height (cm), `h` = `H / 100`, `BF` = body fat %, `a
   "phase_angle": 6.2,
   "tanita_bmr_kcal": 1800,
   "metabolic_age": 30,
-  "physique_rating": 5,
+  "physique_rating": 45,
   "left_arm_muscle_score": 3,
   "left_arm_muscle_mass_kg": 2.5,
   "left_arm_fat_score": 2,

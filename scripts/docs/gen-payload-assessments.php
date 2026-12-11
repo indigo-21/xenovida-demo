@@ -267,13 +267,21 @@ $bc = [
     ['f' => 'basal_metabolic_rate', 'l' => 'Device BMR (analyser)', 't' => 'unsigned smallint kcal', 'min' => '0', 'max' => '65535', 'v' => 'nullable|integer|min:0|max:65535', 'st' => 'Database Field'],
     ['f' => 'metabolic_age', 'l' => 'Metabolic age', 't' => 'unsigned tinyint years', 'min' => '12', 'max' => '90', 'v' => 'nullable|integer|between:12,90', 'n' => 'The source mentions "API 1 to 120" for the external API; this form uses 12-90.', 'st' => 'Database Field'],
     ['f' => 'metabolic_age_difference', 'l' => 'Metabolic age difference', 't' => 'integer (years)', 'd' => 'Calculated at read time', 'v' => 'not accepted from input', 'cond' => 'Needs `metabolic_age`.', 's' => 'Auto-Generated', 'n' => '`age - metabolic_age`. Positive = "N yrs younger", negative = "N yrs older", zero = "same as actual". Model accessors `metabolic_age_difference` and `metabolic_age_label`.', 'st' => 'Calculated Field', 'sn' => 'Not stored (model attribute computed on read).'],
-    ['f' => 'physique_rating', 'l' => 'Physique rating', 't' => 'unsigned tinyint', 'min' => '1', 'max' => '9', 'v' => 'nullable|integer|between:1,9', 'n' => 'Stored in `body_composition_segmentals`. The source mentions a "1 to 9 versus 11 to 69 mismatch" without detail; 1-9 is enforced.', 'st' => 'Database Field'],
+    ['f' => 'physique_rating', 'l' => 'Physique rating', 't' => 'unsigned tinyint', 'min' => '11', 'max' => '69', 'v' => 'nullable|integer|between:11,69; last digit 1-9', 'n' => 'Physique Rating Chart code (`documentation/.slider-bar-reference.md` section 11): tens digit = fat row 1 Obese, 2 Over fat, 3-4 Healthy, 5 Under fat, 6 Low fat; units digit = muscle column 1-9 (1-3 "-", 4-6 "0", 7-9 "+"). Stored in `body_composition_segmentals`. A value saved earlier on the 1-9 scale is shown as legacy and is not sent to the provider.', 'st' => 'Database Field'],
 ];
 
 $segRows = [];
 foreach (Seg::SEGMENTS as $key => $label) {
     foreach (Seg::ENTRY_SUFFIXES as $suffix => $suffixLabel) {
-        $segRows[] = ['f' => "{$key}_{$suffix}", 'l' => "{$label}: {$suffixLabel}", 't' => str_contains($suffix, 'score') ? 'decimal(8,2) score' : 'decimal(8,2) kg', 'min' => '0', 'max' => '9999', 'v' => 'nullable|numeric|min:0|max:9999', 'st' => 'Database Field', 'sn' => 'Table `body_composition_segmentals`.'];
+        $isScore = str_contains($suffix, 'score');
+        $segRows[] = [
+            'f' => "{$key}_{$suffix}", 'l' => "{$label}: {$suffixLabel}",
+            't' => $isScore ? 'decimal(8,2) score' : 'decimal(8,2) kg',
+            'min' => $isScore ? '-4' : '0', 'max' => $isScore ? '4' : '9999',
+            'v' => $isScore ? 'nullable|numeric|between:-4,4' : 'nullable|numeric|min:0|max:9999',
+            'n' => $isScore ? 'Device score; a negative score means below the reference.' : '—',
+            'st' => 'Database Field', 'sn' => 'Table `body_composition_segmentals`.',
+        ];
     }
 }
 
@@ -338,7 +346,7 @@ $b .= <<<'MD'
 - **Date:** `measurement_date` cannot be in the future.
 - **Enums:** `gender` in {Male, Female}; `body_type` in {Normal, Athletic}.
 - **Integers:** `visceral_fat_score`, `metabolic_age`, `physique_rating`, the three device BMR fields.
-- **Segmental fields:** every `<segment>_muscle_score|muscle_mass_kg|fat_score|fat_mass_kg` is `nullable|numeric|min:0|max:9999`.
+- **Segmental fields:** `<segment>_muscle_score` and `<segment>_fat_score` are `nullable|numeric|between:-4,4`; `<segment>_muscle_mass_kg` and `<segment>_fat_mass_kg` are `nullable|numeric|min:0|max:9999`.
 - **Not accepted from input** (always recalculated): `age`, `height_inch`, `fat_mass_kg`, `bmi`, `fat_free_mass_kg`, `muscle_mass_percentage`, `ffmi`, `skeletal_muscle_mass_kg`, `total_body_water_kg`, `total_body_water_percentage`, `intracellular_water_kg`, `ecw_icw_ratio`, `ecw_tbw_ratio`, `bmr_kcal`, `bmr_katch_kcal`.
 - **Workflow guard:** `403` unless the questionnaires are complete and a Measurement exists.
 
@@ -411,7 +419,36 @@ $b .= <<<'MD'
 - Tanita file import (BMI from device, FFM from `FFMAMT`, TBW from `WTRAMT`/`WTRPER`).
 - The public `/demo` Body Composition form posts to the external Xenovida API with its own field set and is a different integration.
 
-## 10. Example Payload
+## 10. Import from a Tanita MC-780 file
+
+The **Import File** button on the Basic information card fills the form from an analyser export (`.csv`, `.xlsx`, `.xls`, max 5 MB). Reference: `documentation/reference-documents/Tanita MC-780.csv`. Implementation: `TanitaFileParser` (read), `TanitaFieldMapper` (map), `BodyCompositionImportService` (orchestrate), `POST /profilee/{profilee}/body-composition/import` (JSON), `public/js/assessment/body-composition-import.js` (fill the form).
+
+- **Read-only:** the endpoint saves nothing and does not store the upload. Persistence happens only through Save.
+- **Same gate as Body Composition:** questionnaires complete and a Measurement exists (`403` otherwise).
+- **Required columns** (all 38 must be in the header, case-insensitive): `MDATE, MTIME, BODY, FATPER, FATAMT, FFMAMT, MSLAMT, BONE, WTRAMT, WTRPER, ICW, ECW, BMI, VFR, BMRAMT, BMRAMTJ, BMRSCORE, MAGE` and `{RLG,LLG,RAM,LAM,MBD}{FATSCORE,FATAMT,MSLAMT,MSLSCORE}`. Otherwise the user sees *Unable to import file. The uploaded file does not match the expected Tanita MC-780 format.* with the list of missing columns.
+- **Several rows:** the most recent by `MDATE` / `MTIME` is used.
+
+| File column | Form field | Notes |
+| --- | --- | --- |
+| `MDATE` | `measurement_date` | `dd/mm/yyyy` (also `yyyy-mm-dd` or an Excel date). Not imported when in the future. |
+| `MTIME` | none | Shown in the import summary only; there is no time field. |
+| `BODY` | `body_type` | `0` = Normal (Standard), `1` = Athletic. |
+| `FATPER` | `body_fat_percentage` | |
+| `MSLAMT` | `muscle_mass_kg` | |
+| `BONE` | `bone_mass_kg` | |
+| `ECW` | `extracellular_water_kg` | |
+| `VFR` | `visceral_fat_score` | |
+| `BMRAMT` | `basal_metabolic_rate` | Analyser BMR (kcal). |
+| `BMRAMTJ` | `tanita_bmr_kj` | |
+| `BMRSCORE` | `tanita_bmr_kcal` | **Only when it is 500 or more.** In the reference export it is `9`, a device score and not energy, so it is skipped with a note. |
+| `MAGE` | `metabolic_age` | |
+| `RLG` / `LLG` / `RAM` / `LAM` / `MBD` + `FATSCORE` / `FATAMT` / `MSLAMT` / `MSLSCORE` | `<segment>_fat_score` / `_fat_mass_kg` / `_muscle_mass_kg` / `_muscle_score` | right leg, left leg, right arm, left arm, trunk. |
+| `FATAMT`, `FFMAMT`, `WTRAMT`, `WTRPER`, `ICW`, `BMI` | not written | The form calculates these itself. The device values are shown next to the calculated ones for comparison. |
+| `GENDER`, `AGE`, `HEIGHT`, `WEIGHT kg` | ignored | They come from Profilee Information and Measurement. A weight or height that differs from Measurement is flagged. |
+
+Values outside the save-time ranges are still filled (so they can be corrected) and flagged with a warning.
+
+## 11. Example Payload
 
 ```json
 {
@@ -429,7 +466,7 @@ $b .= <<<'MD'
   "phase_angle": 6.2,
   "tanita_bmr_kcal": 1800,
   "metabolic_age": 30,
-  "physique_rating": 5,
+  "physique_rating": 45,
   "left_arm_muscle_score": 3,
   "left_arm_muscle_mass_kg": 2.5,
   "left_arm_fat_score": 2,

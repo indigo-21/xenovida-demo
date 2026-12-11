@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\EssentialReport;
 use App\Models\Profilee;
+use App\Models\ProfileeReport;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -23,7 +24,7 @@ class ProfileeEssentialReportService
     /**
      * @return array{status: 'blocked'|'not_configured'|'busy'|'success'|'failed', report: EssentialReport|null, missing: array<string, list<string>>, message: string}
      */
-    public function generate(Profilee $profilee, ?User $user): array
+    public function generate(Profilee $profilee, ?User $user, ?ProfileeReport $profileeReport = null): array
     {
         if (! $this->api->isConfigured()) {
             Log::error('Essential+ Report requested but the API is not configured (XV_API_URL / XV_API_KEY).', ['profilee_id' => $profilee->id]);
@@ -31,7 +32,7 @@ class ProfileeEssentialReportService
             return $this->result('not_configured', null, [], 'The Essential+ Report API is not configured. Set XV_API_URL and XV_API_KEY in the environment.');
         }
 
-        $check = $this->readiness->check($profilee);
+        $check = $this->readiness->check($profilee, $profileeReport?->measurement, $profileeReport?->bodyComposition);
         if (! $check['ready']) {
             Log::notice('Essential+ Report blocked: assessment incomplete', ['profilee_id' => $profilee->id, 'sections' => array_keys($check['missing'])]);
 
@@ -50,6 +51,7 @@ class ProfileeEssentialReportService
         $payload = $check['payload'];
         $report = EssentialReport::create([
             'profilee_id' => $profilee->id,
+            'profilee_report_id' => $profileeReport?->id,
             'report_type' => EssentialReport::TYPE,
             'patient_reference' => $payload['patient_reference'],
             'measurement_date' => $payload['measurement_date'],

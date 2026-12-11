@@ -41,13 +41,25 @@
                 </div>
             @endif
 
+            {{-- Filled by body-composition-import.js after a Tanita file is imported (nothing is saved at that point). --}}
+            <div id="bcImportResult" class="mb-3" aria-live="polite"></div>
+
             <h6 class="text-muted text-uppercase mb-2">
                 {{ $record ? 'Editing body composition of '.$record->measurement_date->format('d M Y') : 'New body composition' }}
             </h6>
 
             {{-- Basic information --}}
             <div class="card card-outline card-light mb-3">
-                <div class="card-header"><h6 class="card-title">Basic information</h6></div>
+                <div class="card-header d-flex justify-content-between">
+                    <div class="left w-50">
+                        <h6 class="card-title">Basic information</h6>
+                    </div>
+                    <div class="right w-50 text-right">
+                        <button type="button" class="btn btn-sm btn-info" id="bcImportButton" data-toggle="modal" data-target="#bcImportModal">
+                            <i class="fa fa-clipboard mr-1"></i> Import File
+                        </button>
+                    </div>
+                </div>
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-4">
@@ -176,7 +188,7 @@
                                         @foreach (Seg::ENTRY_SUFFIXES as $suffix => $label)
                                             @php $col = "{$segKey}_{$suffix}"; $hasErr = $errors->getBag($bag)->has($col); @endphp
                                             <td>
-                                                <input type="number" step="0.01" min="0" name="{{ $col }}" aria-label="{{ $segLabel }} {{ $label }}"
+                                                <input type="number" step="0.01" min="{{ str_ends_with($suffix, 'score') ? -4 : 0 }}" max="{{ str_ends_with($suffix, 'score') ? 4 : 9999 }}" name="{{ $col }}" aria-label="{{ $segLabel }} {{ $label }}"
                                                        class="form-control form-control-sm {{ $hasErr ? 'is-invalid' : '' }}"
                                                        value="{{ old('_form') === $formId ? old($col) : $f($seg?->{$col}) }}">
                                             </td>
@@ -188,8 +200,12 @@
                     </div>
                     <div class="row">
                         <div class="col-md-4">
-                            <x-assess.field name="physique_rating" label="Physique rating" type="number" step="1" min="1" max="9"
-                                :form="$formId" :bag="$bag" :value="$seg?->physique_rating" hint="Device rating, 1 to 9." />
+                            <x-assess.field name="physique_rating" label="Physique rating" type="number" step="1" min="11" max="69"
+                                :form="$formId" :bag="$bag" :value="$seg?->physique_rating"
+                                hint="Chart code 11 to 69: first digit fat row (1 Obese to 6 Low fat), second digit muscle column (1 to 9)." />
+                            @if ($seg?->physique_rating !== null && ! \App\Support\Reports\ReferenceRanges::isPhysiqueCode($seg->physique_rating))
+                                <div class="text-warning small mt-n2 mb-2">Saved as {{ $seg->physique_rating }} on the old 1 to 9 scale. Enter the chart code before saving.</div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -254,3 +270,5 @@
         </div>
     </div>
 @endif
+
+@include('pages.profilee.partials.body-composition-import-modal')

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\BodyComposition;
+use App\Models\Measurement;
 use App\Models\Profilee;
 use App\Support\EssentialReport\Rules;
 use App\Support\Questionnaires\QuestionnaireDefinitions;
@@ -19,7 +21,7 @@ class EssentialReportReadiness
      * @return array{ready: bool, missing: array<string, list<string>>, payload: array<string, mixed>|null, notes: list<string>}
      *                                                                                                                           missing: section name => detail lines (empty list = the whole section is missing)
      */
-    public function check(Profilee $profilee): array
+    public function check(Profilee $profilee, ?Measurement $measurement = null, ?BodyComposition $bodyComposition = null): array
     {
         $missing = [];
 
@@ -42,10 +44,10 @@ class EssentialReportReadiness
             }
         }
 
-        if (! $profilee->hasMeasurements()) {
+        if (! $measurement && ! $profilee->hasMeasurements()) {
             $missing['Measurement'] = [];
         }
-        if (! $profilee->hasBodyComposition()) {
+        if (! $bodyComposition && ! $profilee->hasBodyComposition()) {
             $missing['Body Composition'] = [];
         }
 
@@ -54,7 +56,7 @@ class EssentialReportReadiness
         }
 
         // Every section exists: check the provider's per-field requirements on the mapped payload.
-        ['payload' => $payload, 'notes' => $notes] = $this->mapper->map($profilee);
+        ['payload' => $payload, 'notes' => $notes] = $this->mapper->map($profilee, $measurement, $bodyComposition);
 
         $validator = Validator::make($payload, Rules::rules());
         if ($validator->fails()) {

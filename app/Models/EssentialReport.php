@@ -20,7 +20,7 @@ class EssentialReport extends Model
     public const TYPE = 'Essential+';
 
     protected $fillable = [
-        'profilee_id', 'report_reference', 'report_type', 'patient_reference', 'measurement_date',
+        'profilee_id', 'profilee_report_id', 'report_reference', 'report_type', 'patient_reference', 'measurement_date',
         'request_payload', 'response_payload', 'warnings', 'errors', 'mapping_notes', 'http_status',
         'pdf_path', 'status', 'error_message', 'generated_at', 'generated_by',
     ];

@@ -7,6 +7,7 @@ use App\Models\BodyCompositionSegmental;
 use App\Models\Measurement;
 use App\Models\Profilee;
 use App\Support\EssentialReport\Choices;
+use App\Support\Reports\ReferenceRanges;
 
 /**
  * Single place that turns internal assessment data into the Essential+ Report API request.
@@ -29,12 +30,13 @@ class EssentialReportPayloadMapper
     /**
      * @return array{payload: array<string, mixed>, notes: list<string>}
      */
-    public function map(Profilee $profilee): array
+    public function map(Profilee $profilee, ?Measurement $measurement = null, ?BodyComposition $bodyComposition = null): array
     {
         $this->notes = [];
 
-        $measurement = $profilee->latestMeasurement();
-        $bodyComposition = $profilee->latestBodyComposition();
+        // A report names the records it was built from; otherwise the latest of each is used.
+        $measurement ??= $profilee->latestMeasurement();
+        $bodyComposition ??= $profilee->latestBodyComposition();
         $responses = $profilee->questionnaireResponses()->get()->keyBy('type');
 
         $questionnaires = [
@@ -125,7 +127,9 @@ class EssentialReportPayloadMapper
             'lean_body_mass_kg' => $this->float($bc->lean_body_mass_kg),
             'tanita_bmr_kcal' => $this->int($bc->tanita_bmr_kcal),
             'tanita_bmr_kj' => $this->int($bc->tanita_bmr_kj),
-            'physique_rating' => $this->int($bc->segmental?->physique_rating),
+            // Only a Physique Rating Chart code (11-69); a value saved on the old 1-9 scale would mean something else.
+            'physique_rating' => ReferenceRanges::isPhysiqueCode($bc->segmental?->physique_rating)
+                ? $this->int($bc->segmental->physique_rating) : null,
         ];
 
         $data = array_filter($data, fn ($v) => $v !== null);

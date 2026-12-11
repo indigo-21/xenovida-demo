@@ -123,6 +123,7 @@
         @endif
         @if ($unlocked['body-composition'])
             <script src="{{ asset('js/assessment/body-composition.js') }}"></script>
+            <script src="{{ asset('js/assessment/body-composition-import.js') }}"></script>
         @endif
 
         @if (session('success'))

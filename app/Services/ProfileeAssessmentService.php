@@ -17,10 +17,7 @@ class ProfileeAssessmentService
 {
     public const TABS = ['info', 'questionnaires', 'measurement', 'body-composition', 'results'];
 
-    public function __construct(
-        private readonly QuestionnaireService $questionnaires,
-        private readonly EssentialReportReadiness $reportReadiness,
-    ) {}
+    public function __construct(private readonly QuestionnaireService $questionnaires) {}
 
     /**
      * Which workflow steps are open for this profilee.
@@ -75,7 +72,7 @@ class ProfileeAssessmentService
         $bc?->load('segmental');
 
         $today = Carbon::today();
-        $essentialReports = $profilee->essentialReports()->with('generator')->latest()->latest('id')->get();
+        $profileeReports = $profilee->reports()->with(['generator', 'creator', 'essentialReports'])->latest()->latest('id')->get();
 
         return [
             'profilee' => $profilee,
@@ -96,10 +93,8 @@ class ProfileeAssessmentService
             'measurementHistory' => $measurementHistory,
             'latestMeasurement' => $measurementHistory->first(),
             'today' => $today->toDateString(),
-            'essentialReports' => $essentialReports,
-            'hasEssentialReport' => $essentialReports->contains(fn ($r) => $r->isSuccess()),
-            // Pre-flight result for the Generate button; the server re-checks on click.
-            'reportReadiness' => $unlocked['results'] ? $this->reportReadiness->check($profilee) : null,
+            'profileeReports' => $profileeReports,
+            'hasEssentialReport' => $profileeReports->contains(fn ($r) => $r->isGenerated()),
         ];
     }
 

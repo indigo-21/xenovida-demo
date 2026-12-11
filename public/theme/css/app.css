@@ -170,6 +170,10 @@ div.dataTables_wrapper div.dataTables_filter input { border-radius: 50rem; }
 .active-history { background: rgba(40, 180, 171, .1); }
 .callout.callout-info { border-left-color: var(--pk-aqua); }
 .btn-xs { padding: .1rem .4rem; font-size: .75rem; }
+/* Values filled by a Tanita file import, until the clinician edits them. */
+.form-control.import-filled { background-color: #eefaf9; border-color: var(--pk-aqua); }
+.bc-import-steps li { color: #5b7780; }
+.bc-import-steps li.font-weight-bold { color: var(--pk-teal); }
 .card-outline.card-light { border-top: 3px solid #e3eeee; }
 
 @media print {
@@ -187,4 +191,103 @@ div.dataTables_wrapper div.dataTables_filter input { border-radius: 50rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
+}
+
+/* ---- Essential+ Report builder / viewer ----------------------------------- */
+.rb-section .card-title { color: var(--pk-teal); font-weight: 700; }
+.rb-number { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; margin-right: .4rem; border-radius: 50%; background: var(--pk-green); color: var(--pk-teal); font-size: .9rem; font-weight: 800; }
+.rb-metric { padding: .55rem 0; border-bottom: 1px solid #eef4f4; }
+.rb-metric:last-of-type { border-bottom: 0; }
+.rb-value { font-size: 1.15rem; font-weight: 800; color: var(--pk-teal); }
+.rb-pending { color: #5b7780; font-size: .85rem; }
+
+/* Slider colours (documentation/.slider-bar-reference.md): green normal, yellow borderline, red attention.
+   No other colour is used for an indicator. */
+.rb-good { --rb: #28A745; --rb-text: #fff; }
+.rb-warn { --rb: #FFC107; --rb-text: #212529; }
+.rb-bad { --rb: #DC3545; --rb-text: #fff; }
+
+.rb-slider { padding-top: 26px; }
+.rb-bar { position: relative; }
+.rb-track { display: flex; height: 12px; border-radius: 50rem; overflow: hidden; }
+.rb-band { display: block; height: 100%; background: var(--rb); border-right: 1px solid rgba(255, 255, 255, .8); }
+.rb-band:last-child { border-right: 0; }
+
+/* Value pill above the bar with a pointer to the exact position */
+.rb-marker { position: absolute; top: -26px; transform: translateX(-50%); z-index: 2; }
+.rb-marker-value { display: inline-block; padding: 1px 7px; border-radius: 50rem; background: var(--rb); color: var(--rb-text); font-size: .75rem; font-weight: 800; line-height: 1.4; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.rb-marker::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--rb); }
+
+/* Threshold labels: first left-aligned, last right-aligned, the rest centred on their boundary */
+.rb-ticks { position: relative; height: 1.15rem; margin-top: 3px; font-size: .7rem; color: #3c4b50; }
+.rb-tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.rb-tick::before { content: ''; position: absolute; left: 50%; top: -3px; width: 1px; height: 4px; background: #8a9a9d; }
+.rb-tick-first { transform: none; }
+.rb-tick-first::before { left: 0; }
+.rb-tick-last { transform: translateX(-100%); }
+.rb-tick-last::before { left: auto; right: 0; }
+
+/* Classification labels in band order */
+.rb-legend { display: flex; flex-wrap: wrap; gap: .15rem .75rem; font-size: .7rem; color: #5b7780; margin-top: 1px; }
+.rb-legend-item { display: inline-flex; align-items: center; }
+.rb-legend-on { color: #12313a; font-weight: 700; }
+.rb-swatch { display: inline-block; width: .65rem; height: .65rem; border-radius: 2px; margin-right: .25rem; background: var(--rb); }
+
+.rb-status { font-size: .75rem; color: #5b7780; margin-right: .2rem; }
+.rb-badge { display: inline-block; padding: .15rem .6rem; border-radius: 50rem; font-size: .75rem; font-weight: 700; color: var(--rb-text, #fff); background: var(--rb); }
+.rb-badge.rb-unknown { background: #fff; color: #5b7780; border: 1px solid #cfe3e3; }
+
+@media (max-width: 767.98px) {
+  .rb-status-col { margin-top: .35rem; }
+  .rb-metric .col-12 + .col-12 { padding-top: .25rem; }
+}
+.rb-notes { background: rgba(243, 248, 248, .8); border: 1px dashed #b9d4d6; border-radius: .6rem; padding: .75rem 1rem; }
+.rb-your-data { color: var(--pk-teal); font-weight: 800; letter-spacing: .05em; font-size: .85rem; margin-bottom: .4rem; }
+.rb-text { white-space: pre-wrap; }
+.rb-behaviour { padding: .4rem 0; border-bottom: 1px solid #eef4f4; }
+.rb-yesno li { padding: .2rem 0; }
+.rb-yesno .rb-badge { min-width: 2.6rem; text-align: center; margin-right: .4rem; }
+.rb-summary-list { padding-left: 0; list-style: none; }
+.rb-summary-row { margin-bottom: .4rem; }
+.rb-summary-row .rb-row-number { min-width: 2.4rem; justify-content: center; font-weight: 700; color: var(--pk-teal); }
+.rb-summary-view li { margin-bottom: .35rem; }
+
+/* segmental score charts (after documentation/reference-images/segmental-analysis-report.png) */
+.rb-segment { margin-bottom: 1.5rem; max-width: 640px; }
+.rb-segment-title { color: var(--pk-aqua); font-weight: 600; letter-spacing: .04em; }
+.rb-segment-grid { display: grid; grid-template-columns: 5.5rem 1fr; row-gap: .5rem; align-items: center; }
+.rb-segment-heads { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; font-size: .78rem; color: #3c4b50; padding-left: 0; }
+.rb-segment-axis, .rb-segment-rowlabel { text-align: right; padding-right: .75rem; font-size: .85rem; color: #3c4b50; }
+.rb-segment-svg { width: 100%; height: auto; overflow: visible; }
+.rb-gridline { stroke: #d5dede; stroke-dasharray: 4 3; stroke-width: 1; }
+.rb-axis-zero { stroke: #aab9bb; stroke-dasharray: 4 3; stroke-width: 1; }
+.rb-axis-label { font-size: 11px; fill: #5b7780; }
+.rb-panel { fill: none; stroke: #222; stroke-width: 1.2; }
+.rb-link { stroke: #666; stroke-width: 1.5; }
+.rb-dot { stroke: #fff; stroke-width: 1.5; }
+.rb-dot-muscle { fill: var(--pk-teal); }
+.rb-dot-fat { fill: #e0883a; }
+.rb-segment-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+.rb-cell { border: 1px solid #e3eeee; border-radius: .35rem; padding: .45rem .2rem; text-align: center; font-size: .85rem; background: #fff; }
+
+/* Physique Rating Chart (codes 11-69). Same three colours: full strength for the axis labels, light tints for the cells. */
+.rb-physique-wrap { display: flex; align-items: center; }
+.rb-physique-axis-y { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .75rem; font-weight: 700; color: #3c4b50; margin-right: .4rem; }
+.rb-physique { border-collapse: collapse; font-size: .8rem; text-align: center; }
+.rb-physique td, .rb-physique th { border: 1px solid #fff; padding: .3rem .45rem; min-width: 2.2rem; }
+.rb-physique-fat { background: var(--rb); color: var(--rb-text); font-weight: 600; text-align: left; white-space: nowrap; padding-right: .7rem !important; }
+.rb-physique-cell.rb-good { background: #d4edda; }
+.rb-physique-cell.rb-warn { background: #fff3cd; }
+.rb-physique-cell.rb-bad { background: #f8d7da; }
+.rb-physique-cell { color: #12313a; }
+.rb-physique-on { outline: 3px solid #12313a; outline-offset: -3px; font-weight: 800; }
+.rb-physique-muscle { background: var(--rb); color: var(--rb-text); font-weight: 700; }
+.rb-physique-muscle.rb-physique-plus { background: #d4edda; color: #12313a; }
+.rb-physique-axis-x { font-size: .75rem; font-weight: 700; color: #3c4b50; padding-top: .35rem !important; }
+.rb-physique tfoot td:first-child { background: transparent; }
+.rb-actions { position: sticky; top: 0; z-index: 5; }
+@media print {
+  .rb-actions, .callout { display: none !important; }
+  .rb-section { break-inside: avoid; }
+  .rb-notes { background: #fff; }
 }

@@ -223,6 +223,56 @@ class QuestionnaireService
     }
 
     /**
+     * Diet points as defined by documentation/.slider-bar-reference.md (section 7.2): the sum of the Diet,
+     * Carbohydrate and Inflammation values of every chosen answer, where every ticked choice of a multi-select
+     * question (Q19) is added. This is what the report's diet slider bars measure; the stored averages from
+     * scoreDiet() are unchanged.
+     *
+     * @return array{diet: int, carbohydrate: int, inflammation: int, answered: int}
+     */
+    public function dietPoints(array $answers): array
+    {
+        $sums = [0, 0, 0];
+        $answered = 0;
+
+        foreach ($this->questions($this->definition('diet')) as $q) {
+            if (! in_array($q['type'], ['radio', 'checkbox'], true)) {
+                continue;
+            }
+            $selected = (array) ($answers[$q['key']] ?? []);
+            $chosen = array_filter($q['options'], fn ($o) => in_array($o['value'], $selected, true));
+            if (! $chosen) {
+                continue;
+            }
+            $answered++;
+            foreach ($chosen as $o) {
+                foreach ([0, 1, 2] as $i) {
+                    $sums[$i] += $o['scores'][$i];
+                }
+            }
+        }
+
+        return ['diet' => $sums[0], 'carbohydrate' => $sums[1], 'inflammation' => $sums[2], 'answered' => $answered];
+    }
+
+    /**
+     * Lifestyle Activity Score (reference section 7.3, formula inferred by that document): the chosen-answer
+     * positions of walking hours, walking pace, housework/childcare hours and gardening/DIY hours, 0 to 12.
+     * Null when any of the four is unanswered.
+     */
+    public function lifestyleActivityScore(array $answers): ?int
+    {
+        $keys = ['walking_hours', 'walking_pace', 'housework_hours', 'gardening_hours'];
+        foreach ($keys as $key) {
+            if (! isset($answers[$key]) || $answers[$key] === '') {
+                return null;
+            }
+        }
+
+        return array_sum(array_map(fn ($k) => (int) $answers[$k], $keys));
+    }
+
+    /**
      * Physical Activity Index from work activity (Q2) and the exercise band.
      * The band is the highest of cycling (Q4) and swimming/keep fit/gym (Q5): recreational exercise.
      *

@@ -60,6 +60,11 @@ class Profilee extends Model
         return $this->hasMany(Measurement::class);
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ProfileeReport::class);
+    }
+
     public function essentialReports(): HasMany
     {
         return $this->hasMany(EssentialReport::class);

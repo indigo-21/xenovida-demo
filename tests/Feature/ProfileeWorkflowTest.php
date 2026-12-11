@@ -73,7 +73,7 @@ class ProfileeWorkflowTest extends TestCase
             'gender' => 'Female', // must be ignored: the Profilee record owns gender
             'height_cm' => 180, 'weight_kg' => 80, 'body_type' => 'Normal',
             'body_fat_percentage' => 20, 'extracellular_water_kg' => 15, 'metabolic_age' => 30,
-            'left_arm_muscle_mass_kg' => 2.5, 'left_arm_fat_mass_kg' => 0.6, 'physique_rating' => 5,
+            'left_arm_muscle_mass_kg' => 2.5, 'left_arm_fat_mass_kg' => 0.6, 'physique_rating' => 45,
         ];
     }
 
@@ -347,7 +347,7 @@ class ProfileeWorkflowTest extends TestCase
         $this->assertEquals(36 - 30, $bc->metabolic_age_difference);
         $this->assertSame('6 yrs younger', $bc->metabolic_age_label);
         $this->assertEquals(2.5, $bc->segmental->left_arm_muscle_mass_kg);
-        $this->assertSame(5, $bc->segmental->physique_rating);
+        $this->assertSame(45, $bc->segmental->physique_rating);
     }
 
     public function test_body_composition_validation_uses_its_own_error_bag(): void
